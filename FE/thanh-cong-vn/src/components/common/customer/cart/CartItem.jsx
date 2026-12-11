@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { getProductPath } from "../../../../utils/slugUtils";
+import { optimizeCloudinary, cloudinarySrcSet } from "../../../../utils/cloudinary";
 import fallbackCartImg1 from "../../../../assets/images/projects/sapa-thuy-dien-360.webp";
 import fallbackCartImg2 from "../../../../assets/images/products/coi-hu-song-hinh-360.webp";
 
@@ -52,7 +53,9 @@ export default function CartItem({ item, onUpdateQty, onRemove }) {
       {/* 1. Thumbnail Image */}
       <Link to={getProductPath(item)} className="cart-item-img-wrap">
         <img
-          src={item.image || fallbackCartImg1}
+          src={optimizeCloudinary(item.image || fallbackCartImg1, 160)}
+          srcSet={item.image ? cloudinarySrcSet(item.image, [120, 200]) : undefined}
+          sizes="90px"
           alt={item.name}
           loading="lazy"
           decoding="async"

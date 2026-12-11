@@ -1,4 +1,5 @@
 import apiClient from "../api/client";
+import { compressImageFile } from "../utils/imageCompress";
 const API_ENDPOINT = "/admin/posts";
 
 export const getAllPosts = async () => {
@@ -45,8 +46,9 @@ export const updateStauts = async (id, data) => {
 }
 export const updateImagePosts = async (file) => {
     try {
+        const compressedFile = await compressImageFile(file);
         const formData = new FormData();
-        formData.append("file", file);
+        formData.append("file", compressedFile);
         const response = await apiClient.post(
             `${API_ENDPOINT}/upload-post-image`,
             formData,

@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useState } from "react";
 import "./ProductCard.css";
 import { Link } from "react-router-dom";
 import {
@@ -33,8 +33,12 @@ export const ProductCard = memo(function ProductCard({
 }) {
   const targetSlug = slug || (name ? toSlug(name) : id);
   const productLink = targetSlug ? `/san-pham/${targetSlug}` : "#";
+  const [hoverActivated, setHoverActivated] = useState(false);
 
   const handlePrefetch = () => {
+    if (!hoverActivated) {
+      setHoverActivated(true);
+    }
     try {
       preloadRouteChunks.productDetail?.();
     } catch {
@@ -135,7 +139,7 @@ export const ProductCard = memo(function ProductCard({
                 e.target.src = defaultImg;
               }}
             />
-            {hoverImageUrl && (
+            {hoverImageUrl && hoverActivated && (
               <img
                 src={hoverOptimized}
                 srcSet={hoverSrcSet}
@@ -240,7 +244,7 @@ export const ProductCard = memo(function ProductCard({
             e.target.src = defaultImg;
           }}
         />
-        {hoverImageUrl && (
+        {hoverImageUrl && hoverActivated && (
           <img
             src={hoverOptimized}
             srcSet={hoverSrcSet}

@@ -1,5 +1,6 @@
 import apiClient from "../api/client";
 import { getAllCategories } from "./CategoryService";
+import { compressImageFile, compressImageFiles } from "../utils/imageCompress";
 
 const API_ENDPOINT = "/admin/product";
 const API_ENDPOINT_IMAGES = "/admin/product-images";
@@ -43,8 +44,9 @@ export const findById = async (id) => {
 
 export const uploadProductImages = async (productId, images) => {
     try {
+        const compressedImages = await compressImageFiles(images);
         const formData = new FormData();
-        images.forEach((file) => formData.append("files", file));
+        compressedImages.forEach((file) => formData.append("files", file));
         const response = await apiClient.post(`${API_ENDPOINT_IMAGES}/create/${productId}`, formData, {
             headers: { "Content-Type": "multipart/form-data" }
         });
@@ -123,8 +125,9 @@ export const updateProductSalePrice = async (id, salePrice) => {
 
 export const updateImageDescription = async (file) => {
     try {
+        const compressedFile = await compressImageFile(file);
         const formData = new FormData();
-        formData.append("file", file);
+        formData.append("file", compressedFile);
 
         const response = await apiClient.post(
             `${API_ENDPOINT}/upload-description-image`,

@@ -9,6 +9,7 @@ import { searchProducts } from "../../services/customer/CustomerProductService";
 import { queryClient } from "../../config/queryClient";
 import { PLACEHOLDER_IMAGE } from "../../utils/placeholder";
 import { getProductPath } from "../../utils/slugUtils";
+import { optimizeCloudinary } from "../../utils/cloudinary";
 
 const getProductImage = (item) => {
   if (item.images?.imageUrl) return item.images.imageUrl;
@@ -205,7 +206,7 @@ export const HeaderSearchBar = memo(function HeaderSearchBar({
                 >
                   <div className="tc-search-item-img-wrap">
                     <img
-                      src={getProductImage(item)}
+                      src={optimizeCloudinary(getProductImage(item), 120)}
                       alt={item.name}
                       loading="lazy"
                       decoding="async"

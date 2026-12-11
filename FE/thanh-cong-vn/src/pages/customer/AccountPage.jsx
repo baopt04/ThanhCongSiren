@@ -56,6 +56,7 @@ import {
 } from "../../services/PostsService";
 import { addToCart } from "../../utils/cartUtils";
 import { createCartItem } from "../../services/customer/CustomerCartService";
+import { optimizeCloudinary } from "../../utils/cloudinary";
 import "./AccountPage.css";
 import { PLACEHOLDER_IMAGE } from '../../utils/placeholder';
 
@@ -502,7 +503,7 @@ export function AccountPage() {
               <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8 }}>
                 <strong style={{ color: "#334155" }}>🖼 Ảnh đại diện:</strong>{" "}
                 <img
-                  src={payload.avatar}
+                  src={optimizeCloudinary(payload.avatar, 120)}
                   alt="Avatar"
                   style={{
                     width: 40,
@@ -1109,7 +1110,12 @@ export function AccountPage() {
             <div className="tc-account-user-card">
               <div className="tc-user-avatar-wrap">
                 {currentUser?.avatar || profileForm.avatar ? (
-                  <img src={currentUser?.avatar || profileForm.avatar} alt="Avatar" className="tc-user-avatar-img" />
+                  <img
+                    src={optimizeCloudinary(currentUser?.avatar || profileForm.avatar, 160)}
+                    alt="Avatar"
+                    className="tc-user-avatar-img"
+                    decoding="async"
+                  />
                 ) : (
                   <span className="tc-user-avatar-placeholder">{userInitial}</span>
                 )}
@@ -1360,7 +1366,12 @@ export function AccountPage() {
                   <div className="tc-profile-avatar-col">
                     <div className="tc-big-avatar-preview" style={{ position: "relative" }}>
                       {profileForm.avatar ? (
-                        <img src={profileForm.avatar} alt="Avatar" className="tc-big-avatar-img" />
+                        <img
+                          src={optimizeCloudinary(profileForm.avatar, 240)}
+                          alt="Avatar"
+                          className="tc-big-avatar-img"
+                          decoding="async"
+                        />
                       ) : (
                         <span className="tc-big-avatar-placeholder">{userInitial}</span>
                       )}
@@ -1640,9 +1651,11 @@ export function AccountPage() {
                             {order.items?.map((item, idx) => (
                               <div key={idx} className="tc-order-item-row">
                                 <img
-                                  src={item.image || PLACEHOLDER_IMAGE}
+                                  src={optimizeCloudinary(item.image || PLACEHOLDER_IMAGE, 120)}
                                   alt={item.name}
                                   className="tc-order-item-img"
+                                  loading="lazy"
+                                  decoding="async"
                                   onError={(e) => {
                                     e.target.src = PLACEHOLDER_IMAGE;
                                   }}
@@ -2002,7 +2015,13 @@ export function AccountPage() {
                 {detailOrderModal.items?.map((it, i) => (
                   <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: "1px solid #f1f5f9" }}>
                     <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                      <img src={it.image || PLACEHOLDER_IMAGE} alt={it.name} loading="lazy" decoding="async" style={{ width: 44, height: 44, borderRadius: 6, objectFit: "cover" }} />
+                      <img
+                        src={optimizeCloudinary(it.image || PLACEHOLDER_IMAGE, 120)}
+                        alt={it.name}
+                        loading="lazy"
+                        decoding="async"
+                        style={{ width: 44, height: 44, borderRadius: 6, objectFit: "cover" }}
+                      />
                       <div>
                         <div style={{ fontSize: 13, fontWeight: 600 }}>{it.name}</div>
                         <div style={{ fontSize: 12, color: "#64748b" }}>Số lượng: x{it.quantity}</div>

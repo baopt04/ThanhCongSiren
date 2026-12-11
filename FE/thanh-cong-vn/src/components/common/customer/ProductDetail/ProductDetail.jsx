@@ -17,6 +17,11 @@ import {
 import { message } from "antd";
 import { detailProductForId } from "../../../../services/customer/CustomerProductService";
 import { embedYoutubeInHtml } from "../../../../utils/youtubeUtils";
+import {
+  optimizeCloudinary,
+  cloudinarySrcSet,
+  optimizeCloudinaryInHtml,
+} from "../../../../utils/cloudinary";
 import { addToCart } from "../../../../utils/cartUtils";
 import { isCustomerAuthenticated } from "../../../../utils/auth";
 import { createCartItem } from "../../../../services/customer/CustomerCartService";
@@ -90,7 +95,7 @@ export default function ProductDetail() {
   }, [product?.specifications]);
 
   const processedDescription = useMemo(
-    () => embedYoutubeInHtml(product?.longDescription || ""),
+    () => optimizeCloudinaryInHtml(embedYoutubeInHtml(product?.longDescription || ""), 960),
     [product?.longDescription]
   );
 
@@ -252,7 +257,14 @@ export default function ProductDetail() {
                     onMouseEnter={() => setActiveImgIndex(i)}
                     title={`Xem ảnh ${i + 1}`}
                   >
-                    <img src={img} alt={`Ảnh nhỏ ${i + 1}`} loading="lazy" decoding="async" />
+                    <img
+                      src={optimizeCloudinary(img, 140)}
+                      srcSet={cloudinarySrcSet(img, [100, 160])}
+                      sizes="80px"
+                      alt={`Ảnh nhỏ ${i + 1}`}
+                      loading="lazy"
+                      decoding="async"
+                    />
                   </button>
                 ))}
               </div>
@@ -262,7 +274,15 @@ export default function ProductDetail() {
             <div className="pd-main-image-wrap">
               {product.isActive === 1 && <span className="pd-image-badge">Nổi Bật</span>}
               {activeImg ? (
-                <img src={activeImg} alt={product.name} className="pd-main-image" decoding="async" />
+                <img
+                  src={optimizeCloudinary(activeImg, 720)}
+                  srcSet={cloudinarySrcSet(activeImg, [400, 720, 1080])}
+                  sizes="(max-width: 768px) 100vw, 560px"
+                  alt={product.name}
+                  className="pd-main-image"
+                  fetchPriority="high"
+                  decoding="async"
+                />
               ) : (
                 <div className="pd-no-image">Chưa có ảnh sản phẩm</div>
               )}

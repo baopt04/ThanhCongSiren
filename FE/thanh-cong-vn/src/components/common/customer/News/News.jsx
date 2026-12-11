@@ -19,6 +19,7 @@ import { useCustomerPostsQuery } from "../../../../hooks/queries/customerQueries
 import { useScrollRestoration } from "../../../../hooks/useScrollRestoration";
 import { preloadRouteChunks } from "../../../../utils/preloadChunks";
 import { startFaviconSpinner } from "../../../../utils/faviconSpinner";
+import { optimizeCloudinary, cloudinarySrcSet } from "../../../../utils/cloudinary";
 import defaultNewsThumbnail from "../../../../assets/images/news/mo-hinh-to-lien-gia-720.webp";
 
 // Helper định dạng ngày DD/MM/YYYY
@@ -322,7 +323,9 @@ export default function News() {
                           className="tc-news-card-thumb-link"
                         >
                           <img
-                            src={thumbUrl}
+                            src={optimizeCloudinary(thumbUrl, 400)}
+                            srcSet={cloudinarySrcSet(thumbUrl, [240, 400, 640])}
+                            sizes="(max-width: 768px) 100vw, 320px"
                             alt={article.title}
                             className="tc-news-card-thumb"
                             loading="lazy"

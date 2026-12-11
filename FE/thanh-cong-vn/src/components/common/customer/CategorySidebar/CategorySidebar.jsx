@@ -16,6 +16,7 @@ import { getCachedCustomerCategories } from "../../../../utils/categoriesCache";
 import { searchCategoryBySlug } from "../../../../services/customer/CustomerProductService";
 import { PLACEHOLDER_IMAGE } from '../../../../utils/placeholder';
 import { getProductPath } from "../../../../utils/slugUtils";
+import { optimizeCloudinary } from "../../../../utils/cloudinary";
 
 function getProductPrimaryImage(prod) {
   if (Array.isArray(prod?.image) && prod.image.length > 0) {
@@ -155,7 +156,7 @@ function CategoryTreeItem({
                     >
                       <div className="tc-cat-flyout-thumb">
                         <img
-                          src={getProductPrimaryImage(prod)}
+                          src={optimizeCloudinary(getProductPrimaryImage(prod), 120)}
                           alt={prod.name}
                           loading="lazy"
                           decoding="async"

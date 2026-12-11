@@ -10,6 +10,7 @@ import {
 } from "@ant-design/icons";
 import { notificationTelegramQuote } from "../../../../services/customer/CustomerProductService";
 import { getCustomerUser } from "../../../../utils/auth";
+import { optimizeCloudinary } from "../../../../utils/cloudinary";
 import defaultQuoteImg from "../../../../assets/images/projects/sapa-thuy-dien-360.webp";
 import "./QuoteModal.css";
 
@@ -210,7 +211,7 @@ export function QuoteModal({ isOpen, onClose, product, quantity = 1 }) {
         {/* Product Preview Card */}
         {product && (
           <div className="tc-qm-product-box">
-            <img src={productImage} alt={product.name} className="tc-qm-product-img" loading="lazy" decoding="async" />
+            <img src={optimizeCloudinary(productImage, 180)} alt={product.name} className="tc-qm-product-img" loading="lazy" decoding="async" />
             <div className="tc-qm-product-info">
               <h4 className="tc-qm-product-name" title={product.name}>
                 {product.name}

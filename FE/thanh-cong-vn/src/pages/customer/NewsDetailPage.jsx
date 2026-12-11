@@ -17,6 +17,11 @@ import {
 } from "@ant-design/icons";
 import { useCustomerPostsQuery } from "../../hooks/queries/customerQueries";
 import { embedYoutubeInHtml } from "../../utils/youtubeUtils";
+import {
+  optimizeCloudinary,
+  cloudinarySrcSet,
+  optimizeCloudinaryInHtml,
+} from "../../utils/cloudinary";
 import { Seo } from "../../components/common/Seo";
 import "./NewsDetailPage.css";
 
@@ -52,7 +57,10 @@ function mapPost(found) {
  * Chỉ re-compute khi html content thay đổi.
  */
 const ArticleContent = memo(function ArticleContent({ html }) {
-  const processedHtml = useMemo(() => embedYoutubeInHtml(html), [html]);
+  const processedHtml = useMemo(
+    () => optimizeCloudinaryInHtml(embedYoutubeInHtml(html), 960),
+    [html]
+  );
   return (
     <div
       className="news-article-body tc-article-content"
@@ -517,7 +525,14 @@ export function NewsDetailPage() {
                     >
                       {item.image && (
                         <div className="news-sidebar-thumb">
-                          <img src={item.image} alt={item.title} loading="lazy" decoding="async" />
+                          <img
+                            src={optimizeCloudinary(item.image, 160)}
+                            srcSet={cloudinarySrcSet(item.image, [120, 240])}
+                            sizes="100px"
+                            alt={item.title}
+                            loading="lazy"
+                            decoding="async"
+                          />
                         </div>
                       )}
                       <div className="news-sidebar-meta">
@@ -564,7 +579,14 @@ export function NewsDetailPage() {
                 >
                   {item.image && (
                     <div className="news-related-img">
-                      <img src={item.image} alt={item.title} loading="lazy" decoding="async" />
+                      <img
+                        src={optimizeCloudinary(item.image, 420)}
+                        srcSet={cloudinarySrcSet(item.image, [280, 420, 640])}
+                        sizes="(max-width: 768px) 100vw, 360px"
+                        alt={item.title}
+                        loading="lazy"
+                        decoding="async"
+                      />
                     </div>
                   )}
                   <div className="news-related-body">
