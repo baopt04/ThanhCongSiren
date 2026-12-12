@@ -8,8 +8,10 @@ import {
 import { searchProducts } from "../../services/customer/CustomerProductService";
 import { queryClient } from "../../config/queryClient";
 import { PLACEHOLDER_IMAGE } from "../../utils/placeholder";
-import { getProductPath } from "../../utils/slugUtils";
+import { getProductPath, getProductSlugOrId } from "../../utils/slugUtils";
 import { optimizeCloudinary } from "../../utils/cloudinary";
+import { preloadRouteChunks } from "../../utils/preloadChunks";
+import { prefetchProductDetail } from "../../hooks/queries/customerQueries";
 
 const getProductImage = (item) => {
   if (item.images?.imageUrl) return item.images.imageUrl;
@@ -203,6 +205,11 @@ export const HeaderSearchBar = memo(function HeaderSearchBar({
                   key={item.id}
                   className="tc-search-result-item"
                   onClick={() => handleSelectProduct(item)}
+                  onMouseEnter={() => {
+                    preloadRouteChunks.productDetail?.();
+                    const k = getProductSlugOrId(item);
+                    if (k) prefetchProductDetail(k);
+                  }}
                 >
                   <div className="tc-search-item-img-wrap">
                     <img

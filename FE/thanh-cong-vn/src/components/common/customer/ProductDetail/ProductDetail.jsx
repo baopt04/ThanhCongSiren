@@ -15,7 +15,6 @@ import {
   MessageOutlined
 } from "@ant-design/icons";
 import { message } from "antd";
-import { detailProductForId } from "../../../../services/customer/CustomerProductService";
 import { embedYoutubeInHtml } from "../../../../utils/youtubeUtils";
 import {
   optimizeCloudinary,
@@ -31,17 +30,24 @@ import { useProductDetailQuery } from "../../../../hooks/queries/customerQueries
 import "./ProductDetail.css";
 
 export default function ProductDetail() {
-  const navigate = useNavigate();
   const { id, param } = useParams();
   const productId = id || param;
+  return <ProductDetailContent key={productId} productId={productId} />;
+}
+
+function ProductDetailContent({ productId }) {
+  const navigate = useNavigate();
 
   const {
     data: productData,
     isLoading: loading,
+    isFetching,
+    isPlaceholderData,
     error: queryError,
   } = useProductDetailQuery(productId);
   const product = productData?.data || productData;
-  const error = queryError ? "Không thể tải thông tin sản phẩm. Vui lòng thử lại sau." : null;
+  const isWaitingFullDetail = Boolean(isPlaceholderData && isFetching);
+  const error = queryError && !product ? "Không thể tải thông tin sản phẩm. Vui lòng thử lại sau." : null;
 
   const [activeImgIndex, setActiveImgIndex] = useState(0);
   const [activeTab, setActiveTab] = useState("description");
@@ -184,9 +190,9 @@ export default function ProductDetail() {
     }
   };
 
-  // === Loading State: Tạm thời bỏ hiệu ứng làm mờ skeleton khi chuyển trang để kiểm tra tốc độ thực tế ===
+  // === Loading State: Hiển thị skeleton gọn nhẹ khi chưa có dữ liệu cache ===
   if (loading && !product) {
-    return null;
+    return <CustomerDetailSkeleton />;
   }
 
   // === Error State ===
@@ -480,6 +486,13 @@ export default function ProductDetail() {
                     className="pd-long-description"
                     dangerouslySetInnerHTML={{ __html: processedDescription }}
                   />
+                ) : isWaitingFullDetail ? (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: "8px 0" }}>
+                    <div className="tc-skeleton-shimmer" style={{ width: "65%", height: 20 }} />
+                    <div className="tc-skeleton-shimmer" style={{ width: "100%", height: 14 }} />
+                    <div className="tc-skeleton-shimmer" style={{ width: "92%", height: 14 }} />
+                    <div className="tc-skeleton-shimmer" style={{ width: "80%", height: 14 }} />
+                  </div>
                 ) : (
                   <p>Chưa có mô tả chi tiết cho sản phẩm này.</p>
                 )}
@@ -501,6 +514,12 @@ export default function ProductDetail() {
                         ))}
                       </tbody>
                     </table>
+                  </div>
+                ) : isWaitingFullDetail ? (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "8px 0" }}>
+                    <div className="tc-skeleton-shimmer" style={{ width: "100%", height: 28 }} />
+                    <div className="tc-skeleton-shimmer" style={{ width: "100%", height: 28 }} />
+                    <div className="tc-skeleton-shimmer" style={{ width: "100%", height: 28 }} />
                   </div>
                 ) : (
                   <p>Chưa có thông số kỹ thuật cho sản phẩm này.</p>

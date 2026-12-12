@@ -9,6 +9,8 @@ import {
 } from "../../services/customer/CustomerProductService";
 import { getAllCategoriesForCustomer } from "../../services/customer/CustomerCategoryService";
 import { getAllPostsForCustomer } from "../../services/customer/CustomerPostService";
+import { toSlug, getProductSlugOrId } from "../../utils/slugUtils";
+import { preloadRouteChunks } from "../../utils/preloadChunks";
 
 // ══════════════════════════════════════════════════════════════
 // NHÓM 1: DỮ LIỆU TĨNH / ÍT THAY ĐỔI (Categories, Home Sections)
@@ -182,16 +184,103 @@ export const productDetailQueryKey = (productId) => [
   String(productId),
 ];
 
+function extractProductsFromCachedData(data) {
+  if (!data) return [];
+  if (Array.isArray(data)) {
+    // home-sections trả về [{ categoryName, products: [...] }, ...]
+    if (data.length > 0 && Array.isArray(data[0]?.products)) {
+      return data.flatMap((sec) => sec.products || []);
+    }
+    return data;
+  }
+  const nested = data?.data || data?.result || data?.content;
+  return Array.isArray(nested) ? nested : [];
+}
+
+function normalizeProductPreview(item) {
+  if (!item || typeof item !== "object") return null;
+  let images = [];
+  if (Array.isArray(item.images) && item.images.length > 0) {
+    images = item.images;
+  } else if (Array.isArray(item.image) && item.image.length > 0) {
+    images = item.image;
+  } else if (typeof item.image === "string" && item.image) {
+    images = [{ imageUrl: item.image, isPrimary: 1, displayOrder: 0 }];
+  } else if (item.images?.imageUrl) {
+    images = [item.images];
+  } else if (item.imageUrl) {
+    images = [{ imageUrl: item.imageUrl, isPrimary: 1, displayOrder: 0 }];
+  }
+
+  return {
+    ...item,
+    images,
+    isActive: item.isActive ?? 1,
+    __isPreview: true,
+  };
+}
+
+/**
+ * Tìm nhanh dữ liệu cơ bản của sản phẩm từ cache danh sách / trang chủ / tìm kiếm
+ * để hiển thị tức thì (0ms) trong lúc API /detail đang tải thông số & mô tả chi tiết.
+ */
+export function findProductInQueryCache(productIdOrSlug) {
+  if (!productIdOrSlug) return undefined;
+  const target = String(productIdOrSlug);
+
+  const cachedEntries = [
+    ...queryClient.getQueriesData({ queryKey: ["customer", "products"] }),
+    ...queryClient.getQueriesData({ queryKey: ["customer", "home-sections"] }),
+    ...queryClient.getQueriesData({ queryKey: ["customer", "search"] }),
+  ];
+
+  for (const [, data] of cachedEntries) {
+    const list = extractProductsFromCachedData(data);
+    for (const item of list) {
+      if (!item || typeof item !== "object") continue;
+      if (
+        String(item.id) === target ||
+        item.slug === target ||
+        (item.name && toSlug(item.name) === target)
+      ) {
+        return normalizeProductPreview(item);
+      }
+    }
+  }
+  return undefined;
+}
+
+function syncProductDetailAliases(detailData, requestedKey) {
+  if (!detailData || typeof detailData !== "object") return;
+  const keys = new Set(
+    [
+      requestedKey,
+      detailData.id,
+      detailData.slug,
+      detailData.name ? toSlug(detailData.name) : null,
+    ].filter(Boolean)
+  );
+  keys.forEach((k) => {
+    const qk = productDetailQueryKey(k);
+    if (!queryClient.getQueryData(qk)) {
+      queryClient.setQueryData(qk, detailData);
+    }
+  });
+}
+
 export function useProductDetailQuery(productId, options = {}) {
   return useQuery({
     queryKey: productDetailQueryKey(productId),
     queryFn: async () => {
       if (!productId) return null;
       const res = await detailProductForId(productId);
-      return res?.data || res;
+      const data = res?.data || res;
+      syncProductDetailAliases(data, productId);
+      return data;
     },
     enabled: Boolean(productId),
-    staleTime: 5 * 60 * 1000, // 5 phút
+    placeholderData: () => findProductInQueryCache(productId),
+    staleTime: 10 * 60 * 1000, // 10 phút
     gcTime: 30 * 60 * 1000,
     ...options,
   });
@@ -203,10 +292,78 @@ export function prefetchProductDetail(productId) {
     queryKey: productDetailQueryKey(productId),
     queryFn: async () => {
       const res = await detailProductForId(productId);
-      return res?.data || res;
+      const data = res?.data || res;
+      syncProductDetailAliases(data, productId);
+      return data;
     },
-    staleTime: 5 * 60 * 1000,
+    staleTime: 10 * 60 * 1000,
   });
+}
+
+const _prefetchedBatchKeys = new Set();
+
+/**
+ * Chủ động tải trước chi tiết các sản phẩm đang hiển thị (tối đa `limit` sản phẩm,
+ * chạy nền từng cặp 2 request để không nghẽn mạng), giúp click trên mobile & desktop tức thì.
+ */
+export function prefetchVisibleProductDetails(products = [], limit = 6) {
+  if (!Array.isArray(products) || products.length === 0) return () => {};
+  if (typeof navigator !== "undefined") {
+    const conn =
+      navigator.connection ||
+      navigator.mozConnection ||
+      navigator.webkitConnection;
+    if (conn?.saveData || conn?.effectiveType === "2g" || conn?.effectiveType === "slow-2g") {
+      return () => {};
+    }
+  }
+
+  let cancelled = false;
+  preloadRouteChunks.productDetail?.();
+
+  const targets = [];
+  for (const item of products) {
+    if (targets.length >= limit) break;
+    const key = getProductSlugOrId(item);
+    if (!key || _prefetchedBatchKeys.has(key)) continue;
+    const existing = queryClient.getQueryData(productDetailQueryKey(key));
+    if (existing) {
+      _prefetchedBatchKeys.add(key);
+      continue;
+    }
+    targets.push(key);
+  }
+
+  if (targets.length === 0) return () => {};
+
+  const run = async () => {
+    for (let i = 0; i < targets.length; i += 2) {
+      if (cancelled) break;
+      const chunk = targets.slice(i, i + 2);
+      chunk.forEach((k) => _prefetchedBatchKeys.add(k));
+      await Promise.allSettled(chunk.map((k) => prefetchProductDetail(k)));
+    }
+  };
+
+  let timerId = null;
+  let idleId = null;
+  if (typeof window !== "undefined" && "requestIdleCallback" in window) {
+    idleId = window.requestIdleCallback(() => {
+      if (!cancelled) run();
+    }, { timeout: 1500 });
+  } else {
+    timerId = setTimeout(() => {
+      if (!cancelled) run();
+    }, 250);
+  }
+
+  return () => {
+    cancelled = true;
+    if (timerId !== null) clearTimeout(timerId);
+    if (idleId !== null && typeof window !== "undefined" && "cancelIdleCallback" in window) {
+      window.cancelIdleCallback(idleId);
+    }
+  };
 }
 
 // 2.4 Bài viết tin tức

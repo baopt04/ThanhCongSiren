@@ -96,7 +96,6 @@ export function CatalogSidebar({
   onPriceRangeChange
 }) {
   const [apiCategories, setApiCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let isMounted = true;
@@ -104,22 +103,14 @@ export function CatalogSidebar({
     const fetchCategories = async () => {
       try {
         const res = await getCachedCustomerCategories();
-        // API trả về { success: true, data: [...] }
-        // Service đã return response.data => res = { success, data }
         const data = res?.data || res?.result || res || [];
         const list = Array.isArray(data) ? data : [];
 
-        if (isMounted) {
-          if (list.length > 0) {
-            setApiCategories(mapApiCategoriesToSidebar(list));
-          }
-          setLoading(false);
+        if (isMounted && list.length > 0) {
+          setApiCategories(mapApiCategoriesToSidebar(list));
         }
       } catch (error) {
         console.error("Error loading categories for CatalogSidebar:", error);
-        if (isMounted) {
-          setLoading(false);
-        }
       }
     };
 
@@ -175,12 +166,7 @@ export function CatalogSidebar({
       <div className="tc-sidebar-section">
         <h2 className="tc-sidebar-title">DANH MỤC</h2>
 
-        {loading ? (
-          <div className="tc-sidebar-loading">
-            Đang tải danh mục...
-          </div>
-        ) : (
-          <ul className="tc-sidebar-cat-list">
+        <ul className="tc-sidebar-cat-list">
             <li className="tc-sidebar-cat-item">
               <div className={`tc-sidebar-cat-row ${activeCategoryId === "all" ? "active" : ""}`}>
                 <button
@@ -253,7 +239,6 @@ export function CatalogSidebar({
               );
             })}
           </ul>
-        )}
       </div>
 
       {/* SECTION 2: GIÁ SẢN PHẨM */}

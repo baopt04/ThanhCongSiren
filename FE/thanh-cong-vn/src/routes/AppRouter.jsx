@@ -3,7 +3,7 @@ import { useState, useEffect, lazy, Suspense } from "react";
 import { getCachedCustomerCategories } from "../utils/categoriesCache";
 import { ScrollToTop } from "../components/common/ScrollToTop";
 import { MainLayout } from "../layouts/customer/MainLayout";
-import { RouteSkeleton } from "../components/common/RouteSkeleton";
+import { RouteSkeleton, CustomerDetailSkeleton } from "../components/common/RouteSkeleton";
 import { PrivateRoute } from "../components/common/PrivateRoute";
 import { HomePage } from "../pages/customer/HomePage";
 const SirenPage = lazy(() =>
@@ -181,7 +181,11 @@ function ProductRouteHandler() {
   if (isCategory) {
     return <SirenPage />;
   }
-  return <ProductDetail />;
+  return (
+    <Suspense fallback={<CustomerDetailSkeleton />}>
+      <ProductDetail />
+    </Suspense>
+  );
 }
 
 function LazyPage({ children }) {

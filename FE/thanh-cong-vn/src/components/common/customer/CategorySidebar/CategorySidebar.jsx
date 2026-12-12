@@ -15,8 +15,10 @@ import {
 import { getCachedCustomerCategories } from "../../../../utils/categoriesCache";
 import { searchCategoryBySlug } from "../../../../services/customer/CustomerProductService";
 import { PLACEHOLDER_IMAGE } from '../../../../utils/placeholder';
-import { getProductPath } from "../../../../utils/slugUtils";
+import { getProductPath, getProductSlugOrId } from "../../../../utils/slugUtils";
 import { optimizeCloudinary } from "../../../../utils/cloudinary";
+import { preloadRouteChunks } from "../../../../utils/preloadChunks";
+import { prefetchProductDetail } from "../../../../hooks/queries/customerQueries";
 
 function getProductPrimaryImage(prod) {
   if (Array.isArray(prod?.image) && prod.image.length > 0) {
@@ -153,6 +155,11 @@ function CategoryTreeItem({
                       key={prod.id}
                       to={getProductPath(prod)}
                       className="tc-cat-flyout-item"
+                      onMouseEnter={() => {
+                        preloadRouteChunks.productDetail?.();
+                        const k = getProductSlugOrId(prod);
+                        if (k) prefetchProductDetail(k);
+                      }}
                     >
                       <div className="tc-cat-flyout-thumb">
                         <img

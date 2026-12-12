@@ -7,7 +7,11 @@ import { CatalogSidebar, DEFAULT_CATEGORIES, PRICE_RANGES } from "../CatalogSide
 import { getByProductForCategeroy } from "../../../../services/customer/CustomerProductService";
 import { getCachedCustomerCategories, findCategoryInTree } from "../../../../utils/categoriesCache";
 import { queryClient } from "../../../../config/queryClient";
-import { categoryProductsQueryKey } from "../../../../hooks/queries/customerQueries";
+import {
+  categoryProductsQueryKey,
+  prefetchVisibleProductDetails,
+} from "../../../../hooks/queries/customerQueries";
+import { CustomerListingSkeleton } from "../../RouteSkeleton";
 import { useScrollRestoration } from "../../../../hooks/useScrollRestoration";
 import { startFaviconSpinner } from "../../../../utils/faviconSpinner";
 import "./ProductListingLayout.css";
@@ -48,18 +52,24 @@ export function ProductListingLayout({
   );
   const categoryCacheRef = useRef({});
   const isFirstMountRef = useRef(true);
+  const lastHandledCatRef = useRef(defaultCategoryId || "all");
 
   // Đồng bộ sản phẩm ban đầu khi props products thay đổi và chưa chọn danh mục
   useEffect(() => {
     if (!activeCategory || activeCategory === "all") {
       setCurrentProducts(products);
     }
-  }, [products]);
+  }, [products, activeCategory]);
 
-  // Sync activeCategory when prop changes
+  // Sync activeCategory when prop changes (tránh gọi trùng nếu user vừa bấm từ sidebar)
   useEffect(() => {
-    if (defaultCategoryId && defaultCategoryId !== "all") {
-      handleSelectCategory(defaultCategoryId, null, false);
+    const nextCat = defaultCategoryId || "all";
+    if (nextCat === lastHandledCatRef.current && nextCat === activeCategory) {
+      return;
+    }
+    lastHandledCatRef.current = nextCat;
+    if (nextCat !== "all") {
+      handleSelectCategory(nextCat, null, false);
     } else {
       setActiveCategory("all");
       setCurrentProducts(products);
@@ -117,6 +127,7 @@ export function ProductListingLayout({
     }
 
     const activeIdentifier = slug || categoryId;
+    lastHandledCatRef.current = activeIdentifier;
     setActiveCategory(activeIdentifier);
     setCurrentPage(1);
     setFilterOpen(false);
@@ -210,6 +221,12 @@ export function ProductListingLayout({
   const paginatedProducts = isServerPaginated
     ? filteredProducts
     : filteredProducts.slice(startIndex, startIndex + pageSize);
+
+  // Tự động tải trước chunk & chi tiết 6 sản phẩm đầu đang hiển thị ở nền
+  useEffect(() => {
+    if (!paginatedProducts || paginatedProducts.length === 0) return;
+    return prefetchVisibleProductDetails(paginatedProducts, 6);
+  }, [paginatedProducts]);
 
   const handlePageChangeInternal = (newPage) => {
     startFaviconSpinner();
@@ -321,7 +338,7 @@ export function ProductListingLayout({
               </div>
             )}
 
-            {/* Product Grid (3-4 products per row) - Không hiển thị xoay tròn */}
+            {/* Product Grid (3-4 products per row) */}
             {paginatedProducts.length > 0 ? (
               <div className="tc-listing-product-grid">
                 {paginatedProducts.map((product) => (
@@ -332,7 +349,9 @@ export function ProductListingLayout({
                   />
                 ))}
               </div>
-            ) : (loading || isLoadingCategory) ? null : (
+            ) : (loading || isLoadingCategory) ? (
+              <CustomerListingSkeleton count={pageSize} />
+            ) : (
               <div className="tc-listing-empty-state">
                 <p className="tc-empty-message">Không có sản phẩm nào thuộc danh mục này.</p>
                 <button

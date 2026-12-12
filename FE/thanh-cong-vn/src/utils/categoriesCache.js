@@ -2,6 +2,8 @@ import { getAllCategoriesForCustomer as fetchCategoriesApi } from "../services/c
 import { queryClient } from "../config/queryClient";
 
 export const CATEGORIES_QUERY_KEY = ["customer", "categories"];
+const ERROR_COOLDOWN_MS = 60 * 1000;
+let _lastCategoriesErrorTime = 0;
 
 /**
  * Fetch danh mục tập trung qua TanStack Query cache:
@@ -14,18 +16,27 @@ export async function getCachedCustomerCategories({ force = false } = {}) {
     if (existing && Array.isArray(existing) && existing.length > 0) {
       return existing;
     }
+    if (_lastCategoriesErrorTime && Date.now() - _lastCategoriesErrorTime < ERROR_COOLDOWN_MS) {
+      return [];
+    }
   }
 
-  return queryClient.fetchQuery({
-    queryKey: CATEGORIES_QUERY_KEY,
-    queryFn: async () => {
-      const res = await fetchCategoriesApi();
-      const raw = res?.data || res?.result || res || [];
-      return Array.isArray(raw) ? raw : [];
-    },
-    staleTime: 15 * 60 * 1000,
-    gcTime: 60 * 60 * 1000,
-  });
+  try {
+    return await queryClient.fetchQuery({
+      queryKey: CATEGORIES_QUERY_KEY,
+      queryFn: async () => {
+        const res = await fetchCategoriesApi();
+        const raw = res?.data || res?.result || res || [];
+        return Array.isArray(raw) ? raw : [];
+      },
+      staleTime: 30 * 60 * 1000,
+      gcTime: 60 * 60 * 1000,
+      retry: 0,
+    });
+  } catch (err) {
+    _lastCategoriesErrorTime = Date.now();
+    throw err;
+  }
 }
 
 export function clearCustomerCategoriesCache() {

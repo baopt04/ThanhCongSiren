@@ -5,6 +5,8 @@ import { PLACEHOLDER_IMAGE } from "../../../../utils/placeholder";
 import { optimizeCloudinary, cloudinarySrcSet } from "../../../../utils/cloudinary";
 import { toSlug } from "../../../../utils/slugUtils";
 import { startFaviconSpinner } from "../../../../utils/faviconSpinner";
+import { preloadRouteChunks } from "../../../../utils/preloadChunks";
+import { prefetchProductDetail } from "../../../../hooks/queries/customerQueries";
 
 const getCardImage = (product) => {
   let img = null;
@@ -92,6 +94,14 @@ export const ProductSection = memo(function ProductSection({
               <div
                 key={item.id || item.code || item.slug || idx}
                 className="tc-mock-product-card"
+                onMouseEnter={() => {
+                  preloadRouteChunks.productDetail?.();
+                  if (targetSlug) prefetchProductDetail(targetSlug);
+                }}
+                onTouchStart={() => {
+                  preloadRouteChunks.productDetail?.();
+                  if (targetSlug) prefetchProductDetail(targetSlug);
+                }}
               >
                 <Link
                   to={productLink}
