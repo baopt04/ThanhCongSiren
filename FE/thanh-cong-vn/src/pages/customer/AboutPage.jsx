@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { Seo } from "../../components/common/Seo";
 import "./AboutPage.css";
 import logoImg from "../../assets/logo.webp";
 import nhaMayThuyDien360 from "../../assets/images/projects/nha-may-thuy-dien-360.webp";
@@ -105,6 +106,11 @@ const coreValues = [
 export function AboutPage() {
   return (
     <div className="about-page-clean">
+      <Seo
+        title="Giới thiệu Công ty TNHH Thành Công Việt Nam"
+        description="Công ty TNHH Thành Công Việt Nam — đại lý ủy quyền Lion King từ 2016, chuyên cung cấp còi hú báo động công suất lớn và thiết bị PCCC."
+        path="/gioi-thieu"
+      />
       {/* 1. Breadcrumb */}
       <nav className="about-nav-breadcrumb" aria-label="breadcrumb">
         <div className="about-clean-container">

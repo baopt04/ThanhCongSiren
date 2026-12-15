@@ -32,7 +32,7 @@ function isFireAlarmProduct(p) {
 export function FireAlarmPage() {
   const [searchParams] = useSearchParams();
   const typeParam = searchParams.get("type") || "all";
-  
+
   const { data: res, isLoading: loading } = useCustomerProductsQuery(0, 50);
 
   const products = useMemo(() => {
@@ -67,6 +67,7 @@ export function FireAlarmPage() {
       <Seo
         title="Thiết bị báo cháy & PCCC"
         description="Thiết bị báo cháy tự động, đầu báo khói nhiệt, còi đèn PCCC chính hãng — Công ty TNHH Thành Công Việt Nam."
+        path="/thiet-bi-bao-chay"
       />
       <ProductListingLayout
         pageTitle="Thiết bị báo cháy & PCCC"

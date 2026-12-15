@@ -102,7 +102,7 @@ html {
   min-width: 320px;
   width: 100%;
   max-width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
   overflow-y: auto;
   overscroll-behavior-y: none;
   font-family: var(--font-family);
@@ -390,10 +390,7 @@ html {
   border: 0;
 }
 
-/* Tạm thời tắt biểu tượng xoay tròn loading spinner khi chuyển tab/trang */
-.anticon-spin,
-.ant-spin,
-.ant-spin-dot,
+/* Ẩn spinner trống ở khung danh sách lớn, giữ nguyên spinner khi tìm kiếm/upload/gửi form */
 .tc-listing-loading-box .anticon,
 .tc-news-loading-card .anticon {
   display: none !important;

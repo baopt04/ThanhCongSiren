@@ -1435,16 +1435,16 @@ div[data-youtube-video] iframe {
 
 @media (max-width: 768px) {
   .news-detail-page {
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   .news-detail-container {
     padding: 0 12px;
     margin-top: 14px;
     width: 100%;
-    max-width: 100vw;
+    max-width: 100%;
     box-sizing: border-box;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   .news-article-main {

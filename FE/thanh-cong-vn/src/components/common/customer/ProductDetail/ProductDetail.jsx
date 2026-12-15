@@ -26,6 +26,7 @@ import { isCustomerAuthenticated } from "../../../../utils/auth";
 import { createCartItem } from "../../../../services/customer/CustomerCartService";
 import { QuoteModal } from "../QuoteModal/QuoteModal";
 import { CustomerDetailSkeleton } from "../../RouteSkeleton";
+import { Seo } from "../../Seo";
 import { useProductDetailQuery } from "../../../../hooks/queries/customerQueries";
 import "./ProductDetail.css";
 
@@ -174,7 +175,7 @@ function ProductDetailContent({ productId }) {
       }
       message.success(`Đã thêm ${quantity} sản phẩm vào giỏ hàng thành công!`);
     } catch (err) {
-      console.error("Lỗi khi thêm vào giỏ hàng:", err); 
+      console.error("Lỗi khi thêm vào giỏ hàng:", err);
       message.error(
         err?.response?.data?.message ||
         err?.message ||
@@ -211,6 +212,69 @@ function ProductDetailContent({ productId }) {
     }
   };
 
+  const seoMeta = useMemo(() => {
+    if (!product) return null;
+    const rawDesc =
+      product.description ||
+      (product.longDescription ? product.longDescription.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() : "");
+    const cleanDesc = rawDesc
+      ? rawDesc.slice(0, 155)
+      : `${product.name} chính hãng tại Thành Công Việt Nam — đầy đủ CO/CQ, bảo hành 24 tháng. Hotline 0865.130.088.`;
+    const canonicalSlug = product.slug || productId;
+    const productPath = `/san-pham/${canonicalSlug}`;
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://coihubaodong.com";
+    const offerPrice = product.salePrice > 0 ? product.salePrice : product.price;
+    const jsonLd = [
+      {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        name: product.name,
+        description: cleanDesc,
+        image: productImages.slice(0, 5),
+        ...(productSku ? { sku: productSku } : {}),
+        brand: {
+          "@type": "Brand",
+          name: product.brandName || "Lion King",
+        },
+        offers: {
+          "@type": "Offer",
+          url: `${origin}${productPath}`,
+          priceCurrency: "VND",
+          ...(offerPrice > 0 ? { price: Number(offerPrice) } : {}),
+          availability:
+            product.isActive === 0
+              ? "https://schema.org/OutOfStock"
+              : "https://schema.org/InStock",
+        },
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Trang chủ", item: `${origin}/` },
+          ...(product.categoryName
+            ? [
+              {
+                "@type": "ListItem",
+                position: 2,
+                name: product.categoryName,
+                item: `${origin}${product.categorySlug ? `/san-pham/${product.categorySlug}` : "/san-pham"}`,
+              },
+              { "@type": "ListItem", position: 3, name: product.name, item: `${origin}${productPath}` },
+            ]
+            : [{ "@type": "ListItem", position: 2, name: product.name, item: `${origin}${productPath}` }]),
+        ],
+      },
+    ];
+    return {
+      title: product.name,
+      description: cleanDesc,
+      image: productImages[0] || undefined,
+      path: productPath,
+      jsonLd,
+    };
+  }, [product, productId, productImages, productSku]);
+
   // === Loading State: Hiển thị skeleton gọn nhẹ khi chưa có dữ liệu cache ===
   if (loading && !product) {
     return <CustomerDetailSkeleton />;
@@ -230,6 +294,16 @@ function ProductDetailContent({ productId }) {
 
   return (
     <div className="pd-page">
+      {seoMeta && (
+        <Seo
+          title={seoMeta.title}
+          description={seoMeta.description}
+          image={seoMeta.image}
+          path={seoMeta.path}
+          type="product"
+          jsonLd={seoMeta.jsonLd}
+        />
+      )}
       {/* Breadcrumb Navigation */}
       <nav className="pd-breadcrumb" aria-label="Breadcrumb">
         <div className="pd-breadcrumb-inner">
@@ -307,11 +381,11 @@ function ProductDetailContent({ productId }) {
               style={
                 activeImg
                   ? {
-                      backgroundImage: `url("${optimizeCloudinary(activeImg, 140)}")`,
-                      backgroundSize: "contain",
-                      backgroundPosition: "center",
-                      backgroundRepeat: "no-repeat",
-                    }
+                    backgroundImage: `url("${optimizeCloudinary(activeImg, 140)}")`,
+                    backgroundSize: "contain",
+                    backgroundPosition: "center",
+                    backgroundRepeat: "no-repeat",
+                  }
                   : undefined
               }
             >

@@ -9,6 +9,7 @@ import {
 } from "@ant-design/icons";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useState, useEffect, useCallback } from "react";
+import { message } from "antd";
 import { getCachedCustomerCategories } from "../../utils/categoriesCache";
 import { getCartTotalQuantity } from "../../utils/cartUtils";
 import { getCustomerUser, clearCustomerAuth, isCustomerAuthenticated } from "../../utils/auth";
@@ -341,42 +342,18 @@ export function Header() {
         </div>
       </div>
 
-      {/* Mobile Category Pills Bar matching mockup */}
-      <div className="tc-mobile-pills-bar">
+      {/* Mobile Category Pills Bar: dùng Link chuẩn SEO & chuyển trang nhất quán trên mọi route */}
+      <nav className="tc-mobile-pills-bar" aria-label="Danh mục nhanh">
         <div className="tc-mobile-pills-scroll">
-          <button
-            type="button"
-            className="tc-mobile-pill-item"
-            onClick={() => {
-              const el = document.getElementById("section-coi-hu-bao-dong");
-              if (el) el.scrollIntoView({ behavior: "smooth" });
-              else navigate("/san-pham/coi-hu-bao-dong");
-            }}
-          >
+          <Link to="/san-pham/coi-hu-bao-dong" className="tc-mobile-pill-item">
             Còi báo động
-          </button>
-          <button
-            type="button"
-            className="tc-mobile-pill-item"
-            onClick={() => {
-              const el = document.getElementById("section-may-thoi-khi");
-              if (el) el.scrollIntoView({ behavior: "smooth" });
-              else navigate("/san-pham/may-thoi-khi");
-            }}
-          >
+          </Link>
+          <Link to="/san-pham/may-thoi-khi" className="tc-mobile-pill-item">
             Máy thổi khí
-          </button>
-          <button
-            type="button"
-            className="tc-mobile-pill-item"
-            onClick={() => {
-              const el = document.getElementById("section-dem-hoi-cuu-ho-cuu-nan");
-              if (el) el.scrollIntoView({ behavior: "smooth" });
-              else navigate("/san-pham/dem-hoi-cuu-ho-cuu-nan");
-            }}
-          >
+          </Link>
+          <Link to="/san-pham/dem-hoi-cuu-ho-cuu-nan" className="tc-mobile-pill-item">
             Đệm hơi
-          </button>
+          </Link>
           <Link to="/san-pham/thiet-bi-bao-chay" className="tc-mobile-pill-item">
             Thiết bị báo cháy
           </Link>
@@ -384,7 +361,7 @@ export function Header() {
             Tủ điều khiển
           </Link>
         </div>
-      </div>
+      </nav>
 
       {/* Navigation Bar with Category Megamenu */}
       <HeaderNav

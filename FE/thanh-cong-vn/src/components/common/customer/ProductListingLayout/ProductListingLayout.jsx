@@ -333,6 +333,8 @@ export function ProductListingLayout({
 
           {/* CỘT PHẢI: NỘI DUNG & LƯỚI SẢN PHẨM */}
           <main className="tc-listing-main-col">
+            <h1 className="tc-listing-page-title">{pageTitle}</h1>
+
             <div className="tc-listing-mobile-filters">
               <button
                 type="button"

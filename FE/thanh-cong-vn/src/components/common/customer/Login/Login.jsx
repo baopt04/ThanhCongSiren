@@ -8,6 +8,8 @@ import {
 } from "@ant-design/icons";
 import { login } from "../../../../services/LoginService";
 import { saveAdminAuth, saveCustomerAuth } from "../../../../utils/auth";
+import { Seo } from "../../../common/Seo";
+import brandLogoImg from "../../../../assets/logo.webp";
 import "./Login.css";
 
 export default function Login() {
@@ -74,6 +76,7 @@ export default function Login() {
 
     return (
         <div>
+            <Seo title="Đăng nhập" path="/dang-nhap" noindex />
             <div className="register-breadcrumb">
                 <div className="register-breadcrumb-inner">
                     <Link to="/">Trang chủ</Link>
@@ -86,9 +89,10 @@ export default function Login() {
                 <div className="login-container">
                     <div className="login-left">
                         <img
-                            src="https://shopdunk.com/images/uploaded/banner/VNU_M492_08%201.jpeg"
-                            alt="login"
+                            src={brandLogoImg}
+                            alt="Thành Công Việt Nam"
                             className="login-image"
+                            style={{ objectFit: "contain", padding: 32, background: "#f8fafc" }}
                         />
                     </div>
 
@@ -116,7 +120,6 @@ export default function Login() {
                                     onChange={(e) => setEmail(e.target.value)}
                                     disabled={loading}
                                     autoComplete="email"
-                                    autoFocus
                                 />
                             </div>
 

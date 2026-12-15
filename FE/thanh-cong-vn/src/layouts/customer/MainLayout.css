@@ -258,12 +258,13 @@ body.mobile-menu-open .tc-zalo-chat-widget {
 @media (max-width: 768px) {
   .tc-floating-widget {
     position: fixed !important;
-    top: 48% !important;
-    transform: translateY(-50%) !important;
+    top: auto !important;
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
+    transform: none !important;
     right: 10px !important;
     display: flex !important;
     flex-direction: column !important;
-    gap: 9px !important;
+    gap: 8px !important;
     z-index: 999 !important;
   }
 

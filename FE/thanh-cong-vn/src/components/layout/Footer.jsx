@@ -44,7 +44,7 @@ export function Footer() {
             </div>
             <div className="tc-footer-contact-item">
               <EnvironmentOutlined className="tc-foot-icon" />
-              <span>Địa chỉ:Số 9, ngõ 68 Phú Diễn, Q. Bắc Từ Liêm, TP. Hà Nội, Việt Nam</span>
+              <span>Địa chỉ: Số 9, ngõ 68 Phú Diễn, Q. Bắc Từ Liêm, TP. Hà Nội, Việt Nam</span>
             </div>
           </div>
         </div>
@@ -53,12 +53,12 @@ export function Footer() {
         <div className="tc-footer-col">
           <h4>CÒI HÚ BÁO ĐỘNG</h4>
           <ul>
-            <li><Link to="/san-pham">Còi hú xả lũ thủy điện</Link></li>
-            <li><Link to="/san-pham">Còi động cơ chống cháy nổ</Link></li>
-            <li><Link to="/san-pham">Còi báo động quay tay</Link></li>
-            <li><Link to="/san-pham">Còi hú động cơ cỡ nhỏ</Link></li>
-            <li><Link to="/san-pham">Còi hú xé gió công suất lớn</Link></li>
-            <li><Link to="/san-pham">Còi hú chống trộm</Link></li>
+            <li><Link to="/san-pham/coi-bao-dong-co-lon">Còi hú xả lũ thủy điện</Link></li>
+            <li><Link to="/san-pham/coi-bao-dong-dong-co-dien-chong-chay-no">Còi động cơ chống cháy nổ</Link></li>
+            <li><Link to="/san-pham/coi-bao-dong-quay-tay">Còi báo động quay tay</Link></li>
+            <li><Link to="/san-pham/coi-bao-dong-co-nho">Còi hú động cơ cỡ nhỏ</Link></li>
+            <li><Link to="/san-pham/coi-hu-xe-gio">Còi hú xé gió công suất lớn</Link></li>
+            <li><Link to="/san-pham/coi-hu-chong-trom">Còi hú chống trộm</Link></li>
           </ul>
         </div>
 
@@ -66,12 +66,12 @@ export function Footer() {
         <div className="tc-footer-col">
           <h4>TỦ ĐIỀU KHIỂN & PCCC</h4>
           <ul>
-            <li><Link to="/san-pham">Tủ điều khiển còi hú GSM / 4G</Link></li>
-            <li><Link to="/san-pham">Bộ điều khiển hẹn giờ tự động</Link></li>
-            <li><Link to="/may-thoi-khi">Máy thổi khí PCCC (Xăng/Điện)</Link></li>
-            <li><Link to="/may-thoi-khi">Quạt hút khói di động PCCC</Link></li>
-            <li><Link to="/dem-hoi-cuu-ho-cuu-nan">Đệm hơi cứu hộ cứu nạn</Link></li>
-            <li><Link to="/thiet-bi-bao-chay">Thiết bị báo cháy tự động</Link></li>
+            <li><Link to="/san-pham/tu-dieu-khien">Tủ điều khiển còi hú GSM / 4G</Link></li>
+            <li><Link to="/san-pham/tu-dieu-khien">Bộ điều khiển hẹn giờ tự động</Link></li>
+            <li><Link to="/san-pham/may-thoi-khi">Máy thổi khí PCCC (Xăng/Điện)</Link></li>
+            <li><Link to="/san-pham/quat-hut-khoi-pccc">Quạt hút khói di động PCCC</Link></li>
+            <li><Link to="/san-pham/dem-hoi-cuu-ho-cuu-nan">Đệm hơi cứu hộ cứu nạn</Link></li>
+            <li><Link to="/san-pham/thiet-bi-bao-chay">Thiết bị báo cháy tự động</Link></li>
           </ul>
         </div>
 

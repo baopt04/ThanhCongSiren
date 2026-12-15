@@ -16,33 +16,46 @@ function upsertMeta(attr, key, content) {
 }
 
 /**
- * Cập nhật title + meta description / OG cho từng trang (SPA).
+ * Cập nhật title, meta SEO, Open Graph, canonical và JSON-LD structured data cho từng trang (SPA).
  */
 export function Seo({
   title,
   description = DEFAULT_DESCRIPTION,
   path = "",
   image = "/logo.png",
+  type = "website",
+  keywords = "",
   noindex = false,
+  jsonLd = null,
 }) {
+  const jsonLdString = jsonLd ? JSON.stringify(jsonLd) : "";
+
   useEffect(() => {
     const origin = window.location.origin;
     const fullTitle = title ? `${title} | ${SITE_NAME}` : SITE_NAME;
-    const ogImage = image.startsWith("http") ? image : `${origin}${image.startsWith("/") ? "" : "/"}${image}`;
+    const ogImage = image.startsWith("http")
+      ? image
+      : `${origin}${image.startsWith("/") ? "" : "/"}${image}`;
+    const canonicalHref = `${origin}${path || window.location.pathname}`;
+
     document.title = fullTitle;
 
     upsertMeta("name", "description", description);
+    if (keywords) {
+      upsertMeta("name", "keywords", keywords);
+    }
     upsertMeta("name", "robots", noindex ? "noindex,nofollow" : "index,follow");
     upsertMeta("property", "og:title", fullTitle);
     upsertMeta("property", "og:description", description);
-    upsertMeta("property", "og:type", "website");
+    upsertMeta("property", "og:type", type);
     upsertMeta("property", "og:locale", "vi_VN");
+    upsertMeta("property", "og:url", canonicalHref);
     upsertMeta("property", "og:image", ogImage);
     upsertMeta("name", "twitter:card", "summary_large_image");
     upsertMeta("name", "twitter:title", fullTitle);
     upsertMeta("name", "twitter:description", description);
+    upsertMeta("name", "twitter:image", ogImage);
 
-    const canonicalHref = `${origin}${path || window.location.pathname}`;
     let link = document.head.querySelector('link[rel="canonical"]');
     if (!link) {
       link = document.createElement("link");
@@ -50,7 +63,27 @@ export function Seo({
       document.head.appendChild(link);
     }
     link.setAttribute("href", canonicalHref);
-  }, [title, description, path, image, noindex]);
+
+    let ldScript = document.head.querySelector('script[data-seo-jsonld="true"]');
+    if (jsonLdString) {
+      if (!ldScript) {
+        ldScript = document.createElement("script");
+        ldScript.setAttribute("type", "application/ld+json");
+        ldScript.setAttribute("data-seo-jsonld", "true");
+        document.head.appendChild(ldScript);
+      }
+      ldScript.textContent = jsonLdString;
+    } else if (ldScript) {
+      ldScript.remove();
+    }
+
+    return () => {
+      const activeLd = document.head.querySelector('script[data-seo-jsonld="true"]');
+      if (activeLd && jsonLdString) {
+        activeLd.remove();
+      }
+    };
+  }, [title, description, path, image, type, keywords, noindex, jsonLdString]);
 
   return null;
 }

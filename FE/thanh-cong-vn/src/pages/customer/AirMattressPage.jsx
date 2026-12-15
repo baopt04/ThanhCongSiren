@@ -61,6 +61,7 @@ export function AirMattressPage() {
       <Seo
         title="Đệm hơi cứu hộ cứu nạn"
         description="Đệm hơi cứu hộ cứu nạn PCCC & CNCH — Công ty TNHH Thành Công Việt Nam."
+        path="/dem-hoi-cuu-ho-cuu-nan"
       />
       <ProductListingLayout
         pageTitle="Đệm hơi cứu hộ cứu nạn"

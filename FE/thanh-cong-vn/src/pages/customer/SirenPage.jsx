@@ -117,12 +117,30 @@ export function SirenPage() {
   );
 
   const displayTitle = categoryName || (activeCategorySlug !== "all" ? activeCategorySlug : "Danh sách sản phẩm");
+  const currentPath =
+    activeCategorySlug && activeCategorySlug !== "all"
+      ? `/san-pham/${activeCategorySlug}`
+      : "/san-pham";
+  const origin = typeof window !== "undefined" ? window.location.origin : "https://coihubaodong.com";
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Trang chủ", item: `${origin}/` },
+      { "@type": "ListItem", position: 2, name: "Sản phẩm", item: `${origin}/san-pham` },
+      ...(activeCategorySlug && activeCategorySlug !== "all"
+        ? [{ "@type": "ListItem", position: 3, name: displayTitle, item: `${origin}${currentPath}` }]
+        : []),
+    ],
+  };
 
   return (
     <>
       <Seo
-        title={categoryName ? `${categoryName} | Thành Công Việt Nam` : "Sản phẩm còi hú báo động"}
+        title={categoryName ? categoryName : activeCategorySlug !== "all" ? displayTitle : "Sản phẩm còi hú báo động"}
         description="Danh mục còi hú báo động công suất lớn Lion King chính hãng cho thủy điện, quân đội, PCCC — Thành Công Việt Nam."
+        path={currentPath}
+        jsonLd={breadcrumbJsonLd}
       />
       <ProductListingLayout
         pageTitle={displayTitle}

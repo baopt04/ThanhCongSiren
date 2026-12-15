@@ -10,6 +10,8 @@ import {
   MailOutlined,
 } from "@ant-design/icons";
 import { createAccount } from "../../services/LoginService";
+import { Seo } from "../../components/common/Seo";
+import brandLogoImg from "../../assets/logo.webp";
 import "./RegisterPage.css";
 
 export function RegisterPage() {
@@ -123,6 +125,7 @@ export function RegisterPage() {
 
   return (
     <div>
+      <Seo title="Đăng ký tài khoản" path="/dang-ky" noindex />
       {/* Breadcrumb */}
       <div className="register-breadcrumb">
         <div className="register-breadcrumb-inner">
@@ -137,9 +140,10 @@ export function RegisterPage() {
           {/* Banner bên trái */}
           <div className="register-left">
             <img
-              src="https://shopdunk.com/images/uploaded/banner/VNU_M492_08%201.jpeg"
-              alt="register-banner"
+              src={brandLogoImg}
+              alt="Thành Công Việt Nam"
               className="register-image"
+              style={{ objectFit: "contain", padding: 32, background: "#f8fafc" }}
             />
           </div>
 

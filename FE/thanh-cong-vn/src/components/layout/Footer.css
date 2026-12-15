@@ -170,7 +170,17 @@
 
 @media (max-width: 768px) {
   .tc-footer {
-    padding: 36px 16px 20px;
+    padding: 32px 16px 16px;
+  }
+
+  .tc-footer-contact-item {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    word-break: break-word;
+  }
+
+  .tc-footer-bottom {
+    padding: 16px 12px calc(70px + env(safe-area-inset-bottom, 0px));
   }
 
   .tc-footer-col a,

@@ -255,13 +255,46 @@ export function NewsDetailPage() {
     );
   }
 
+  const origin = typeof window !== "undefined" ? window.location.origin : "https://coihubaodong.com";
+  const articlePath = `/tin-tuc/${article.slug || slug}`;
+  const articleJsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "NewsArticle",
+      headline: article.title,
+      description: article.excerpt || article.title,
+      image: article.thumbnail ? [article.thumbnail] : [`${origin}/logo.png`],
+      author: {
+        "@type": "Organization",
+        name: "Công ty TNHH Thành Công Việt Nam",
+      },
+      publisher: {
+        "@type": "Organization",
+        name: "Công ty TNHH Thành Công Việt Nam",
+        logo: { "@type": "ImageObject", url: `${origin}/logo.png` },
+      },
+      mainEntityOfPage: `${origin}${articlePath}`,
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Trang chủ", item: `${origin}/` },
+        { "@type": "ListItem", position: 2, name: "Tin tức", item: `${origin}/tin-tuc` },
+        { "@type": "ListItem", position: 3, name: article.title, item: `${origin}${articlePath}` },
+      ],
+    },
+  ];
+
   return (
     <div className="news-detail-page">
       <Seo
         title={article.title}
         description={article.excerpt || article.title}
         image={article.thumbnail || undefined}
-        path={`/tin-tuc/${article.slug || slug}`}
+        path={articlePath}
+        type="article"
+        jsonLd={articleJsonLd}
       />
 
       {/* --- Breadcrumb & Nút Quay lại Trang Trước --- */}

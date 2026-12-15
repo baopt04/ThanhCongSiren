@@ -27,7 +27,7 @@ function isBlowerProduct(p) {
 export function AirBlowerPage() {
   const [searchParams] = useSearchParams();
   const typeParam = searchParams.get("type") || "all";
-  
+
   const { data: res, isLoading: loading } = useCustomerProductsQuery(0, 50);
 
   const products = useMemo(() => {
@@ -63,6 +63,7 @@ export function AirBlowerPage() {
       <Seo
         title="Máy thổi khí & quạt hút khói PCCC"
         description="Máy thổi khí PCCC, quạt hút khói di động cho cảnh sát PCCC & CNCH — Thành Công Việt Nam."
+        path="/may-thoi-khi"
       />
       <ProductListingLayout
         pageTitle="Máy thổi khí & Quạt hút khói"

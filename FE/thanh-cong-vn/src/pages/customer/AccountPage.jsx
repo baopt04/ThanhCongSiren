@@ -57,6 +57,7 @@ import {
 import { addToCart } from "../../utils/cartUtils";
 import { createCartItem } from "../../services/customer/CustomerCartService";
 import { optimizeCloudinary } from "../../utils/cloudinary";
+import { Seo } from "../../components/common/Seo";
 import "./AccountPage.css";
 import { PLACEHOLDER_IMAGE } from '../../utils/placeholder';
 
@@ -1093,6 +1094,7 @@ export function AccountPage() {
 
   return (
     <div className="tc-account-page">
+      <Seo title={TAB_TITLES[currentTab] || "Tài khoản"} path="/tai-khoan" noindex />
       <div className="tc-account-container">
         {/* Breadcrumb */}
         <div className="tc-account-breadcrumb">

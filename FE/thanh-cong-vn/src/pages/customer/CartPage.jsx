@@ -30,6 +30,7 @@ import {
 } from "../../services/customer/CustomerGhnService";
 import { createBill } from "../../services/customer/CustomerBillService";
 import { saveLocalCustomerOrder } from "../../services/customer/CustomerUserService";
+import { Seo } from "../../components/common/Seo";
 import "./CartPage.css";
 import { PLACEHOLDER_IMAGE } from '../../utils/placeholder';
 
@@ -748,6 +749,7 @@ export default function CartPage() {
 
   return (
     <div className="cart-page-wrapper">
+      <Seo title="Giỏ hàng & Thanh toán" path="/gio-hang" noindex />
       {/* 1. Breadcrumb */}
       <nav className="cart-breadcrumb" aria-label="breadcrumb">
         <div className="cart-container">
