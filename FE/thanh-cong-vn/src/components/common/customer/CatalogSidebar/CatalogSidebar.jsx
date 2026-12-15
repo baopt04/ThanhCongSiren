@@ -14,10 +14,10 @@ export const DEFAULT_CATEGORIES = [
     slug: "coi-hu-bao-dong",
     path: "/san-pham/coi-hu-bao-dong",
     children: [
-      { id: "co-lon", name: "Còi báo động động cơ điện cỡ lớn", slug: "coi-bao-dong-dong-co-dien-co-lon", path: "/san-pham/coi-bao-dong-dong-co-dien-co-lon" },
-      { id: "chong-chay-no", name: "Còi hú chống cháy nổ", slug: "coi-hu-chong-chay-no", path: "/san-pham/coi-hu-chong-chay-no" },
+      { id: "co-lon", name: "Còi báo động động cơ điện cỡ lớn", slug: "coi-bao-dong-co-lon", path: "/san-pham/coi-bao-dong-co-lon" },
+      { id: "chong-chay-no", name: "Còi hú chống cháy nổ", slug: "coi-bao-dong-dong-co-dien-chong-chay-no", path: "/san-pham/coi-bao-dong-dong-co-dien-chong-chay-no" },
       { id: "quay-tay", name: "Còi báo động quay tay", slug: "coi-bao-dong-quay-tay", path: "/san-pham/coi-bao-dong-quay-tay" },
-      { id: "co-nho", name: "Còi hú cỡ nhỏ", slug: "coi-hu-co-nho", path: "/san-pham/coi-hu-co-nho" }
+      { id: "co-nho", name: "Còi hú cỡ nhỏ", slug: "coi-bao-dong-co-nho", path: "/san-pham/coi-bao-dong-co-nho" }
     ]
   },
   {
@@ -26,7 +26,8 @@ export const DEFAULT_CATEGORIES = [
     slug: "may-thoi-khi",
     path: "/san-pham/may-thoi-khi",
     children: [
-      { id: "may-thoi-pccc", name: "Máy thổi khí PCCC", slug: "may-thoi-khi-pccc", path: "/san-pham/may-thoi-khi-pccc" },
+      { id: "may-thoi-xang", name: "Máy thổi khí động cơ xăng", slug: "may-thoi-khi-dong-co-xang", path: "/san-pham/may-thoi-khi-dong-co-xang" },
+      { id: "may-thoi-dien", name: "Máy thổi khí động cơ điện", slug: "may-thoi-khi-dong-co-dien", path: "/san-pham/may-thoi-khi-dong-co-dien" },
       { id: "quat-hut-khoi", name: "Quạt hút khói PCCC", slug: "quat-hut-khoi-pccc", path: "/san-pham/quat-hut-khoi-pccc" }
     ]
   },

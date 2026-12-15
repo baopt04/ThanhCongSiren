@@ -33,6 +33,18 @@ export const ProductCard = memo(function ProductCard({
 }) {
   const targetSlug = slug || (name ? toSlug(name) : id);
   const productLink = targetSlug ? `/san-pham/${targetSlug}` : "#";
+  const linkState = {
+    productPreview: {
+      id,
+      slug: targetSlug,
+      name,
+      price,
+      oldPrice,
+      code,
+      specs,
+      image,
+    },
+  };
   const [hoverActivated, setHoverActivated] = useState(false);
 
   const handlePrefetch = () => {
@@ -122,6 +134,7 @@ export const ProductCard = memo(function ProductCard({
         <div className="tc-catalog-thumb-box">
           <Link
             to={productLink}
+            state={linkState}
             className="tc-catalog-thumb-link"
             onClick={() => startFaviconSpinner()}
           >
@@ -161,6 +174,7 @@ export const ProductCard = memo(function ProductCard({
           <div className="tc-catalog-hover-actions">
             <Link
               to={productLink}
+              state={linkState}
               className="tc-catalog-action-btn"
               title="Thêm báo giá / giỏ hàng"
               onClick={() => startFaviconSpinner()}
@@ -169,6 +183,7 @@ export const ProductCard = memo(function ProductCard({
             </Link>
             <Link
               to={productLink}
+              state={linkState}
               className="tc-catalog-action-btn"
               title="Xem nhanh chi tiết"
               onClick={() => startFaviconSpinner()}
@@ -181,7 +196,7 @@ export const ProductCard = memo(function ProductCard({
         {/* Content Box */}
         <div className="tc-catalog-content">
           <h3 className="tc-catalog-name">
-            <Link to={productLink} title={name} onClick={() => startFaviconSpinner()}>
+            <Link to={productLink} state={linkState} title={name} onClick={() => startFaviconSpinner()}>
               {name}
             </Link>
           </h3>
@@ -227,6 +242,7 @@ export const ProductCard = memo(function ProductCard({
       {/* Image Container */}
       <Link
         to={productLink}
+        state={linkState}
         className="tc-product-thumb-wrapper"
         onClick={() => startFaviconSpinner()}
       >
@@ -276,7 +292,7 @@ export const ProductCard = memo(function ProductCard({
         )}
 
         <h3 className="tc-product-name">
-          <Link to={productLink} title={name} onClick={() => startFaviconSpinner()}>
+          <Link to={productLink} state={linkState} title={name} onClick={() => startFaviconSpinner()}>
             {name}
           </Link>
         </h3>

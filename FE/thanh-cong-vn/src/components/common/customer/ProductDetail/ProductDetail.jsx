@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { Link, useParams, useNavigate } from "react-router-dom";
+import { Link, useParams, useNavigate, useLocation } from "react-router-dom";
 import {
   PhoneOutlined,
   PhoneFilled,
@@ -37,6 +37,8 @@ export default function ProductDetail() {
 
 function ProductDetailContent({ productId }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const previewFallback = location.state?.productPreview;
 
   const {
     data: productData,
@@ -44,7 +46,7 @@ function ProductDetailContent({ productId }) {
     isFetching,
     isPlaceholderData,
     error: queryError,
-  } = useProductDetailQuery(productId);
+  } = useProductDetailQuery(productId, { previewFallback });
   const product = productData?.data || productData;
   const isWaitingFullDetail = Boolean(isPlaceholderData && isFetching);
   const error = queryError && !product ? "Không thể tải thông tin sản phẩm. Vui lòng thử lại sau." : null;
@@ -58,11 +60,11 @@ function ProductDetailContent({ productId }) {
   useEffect(() => {
     if (product?.slug) {
       const targetPath = `/san-pham/${product.slug}`;
-      if (window.location.pathname !== targetPath) {
-        window.history.replaceState(window.history.state, "", targetPath);
+      if (location.pathname !== targetPath) {
+        navigate(targetPath, { replace: true, state: location.state });
       }
     }
-  }, [product?.slug]);
+  }, [product?.slug, location.pathname, location.state, navigate]);
 
   useEffect(() => {
     if (product?.name) {
@@ -83,6 +85,25 @@ function ProductDetailContent({ productId }) {
   }, [product?.images]);
 
   const activeImg = productImages[activeImgIndex] || productImages[0] || "";
+
+  // Preload tất cả ảnh còn lại trong gallery ở nền ngay sau khi mở sản phẩm
+  // để khi người dùng bấm chọn thumbnail trên mobile/desktop ảnh chuyển tức thì 0ms
+  useEffect(() => {
+    if (typeof window === "undefined" || productImages.length <= 1) return;
+    const isNarrow = window.innerWidth <= 640;
+    const targetWidth = isNarrow ? 400 : 720;
+    const preloaded = [];
+    productImages.forEach((url, idx) => {
+      if (!url || idx === 0) return;
+      const img = new Image();
+      img.decoding = "async";
+      img.src = optimizeCloudinary(url, targetWidth);
+      preloaded.push(img);
+    });
+    return () => {
+      preloaded.length = 0;
+    };
+  }, [productImages]);
 
   // Build specifications list from API map
   const technicalSpecs = useMemo(() => {
@@ -260,7 +281,11 @@ function ProductDetailContent({ productId }) {
                     key={i}
                     className={`pd-thumb-btn ${activeImgIndex === i ? "active" : ""}`}
                     onClick={() => setActiveImgIndex(i)}
-                    onMouseEnter={() => setActiveImgIndex(i)}
+                    onMouseEnter={() => {
+                      if (typeof window !== "undefined" && window.matchMedia?.("(hover: hover)")?.matches) {
+                        setActiveImgIndex(i);
+                      }
+                    }}
                     title={`Xem ảnh ${i + 1}`}
                   >
                     <img
@@ -277,13 +302,26 @@ function ProductDetailContent({ productId }) {
             )}
 
             {/* Khung ảnh chính to */}
-            <div className="pd-main-image-wrap">
+            <div
+              className="pd-main-image-wrap"
+              style={
+                activeImg
+                  ? {
+                      backgroundImage: `url("${optimizeCloudinary(activeImg, 140)}")`,
+                      backgroundSize: "contain",
+                      backgroundPosition: "center",
+                      backgroundRepeat: "no-repeat",
+                    }
+                  : undefined
+              }
+            >
               {product.isActive === 1 && <span className="pd-image-badge">Nổi Bật</span>}
               {activeImg ? (
                 <img
+                  key={activeImg}
                   src={optimizeCloudinary(activeImg, 720)}
-                  srcSet={cloudinarySrcSet(activeImg, [400, 720, 1080])}
-                  sizes="(max-width: 768px) 100vw, 560px"
+                  srcSet={cloudinarySrcSet(activeImg, [400, 720])}
+                  sizes="(max-width: 640px) 100vw, 560px"
                   alt={product.name}
                   className="pd-main-image"
                   fetchPriority="high"

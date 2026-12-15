@@ -85,6 +85,16 @@ export const ProductSection = memo(function ProductSection({
           {displayItems.map((item, idx) => {
             const targetSlug = item.slug || (item.name ? toSlug(item.name) : item.id);
             const productLink = targetSlug ? `/san-pham/${targetSlug}` : viewAllPath;
+            const linkState = {
+              productPreview: {
+                id: item.id,
+                slug: targetSlug,
+                name: item.name,
+                price: item.price,
+                image: item.image || item.images || item.imageUrl,
+                categoryName: title,
+              },
+            };
 
             const imgSrc = getCardImage(item);
             const isPlaceholder = imgSrc === PLACEHOLDER_IMAGE || !imgSrc;
@@ -105,6 +115,7 @@ export const ProductSection = memo(function ProductSection({
               >
                 <Link
                   to={productLink}
+                  state={linkState}
                   className="tc-mock-card-img-wrap"
                   onClick={() => startFaviconSpinner()}
                 >
@@ -130,7 +141,7 @@ export const ProductSection = memo(function ProductSection({
 
                 <div className="tc-mock-card-body">
                   <h3 className="tc-mock-card-name" title={item.name}>
-                    <Link to={productLink} onClick={() => startFaviconSpinner()}>
+                    <Link to={productLink} state={linkState} onClick={() => startFaviconSpinner()}>
                       {item.name || "Tên sản phẩm"}
                     </Link>
                   </h3>
@@ -140,6 +151,7 @@ export const ProductSection = memo(function ProductSection({
                   {showButton && (
                     <Link
                       to={productLink}
+                      state={linkState}
                       className="tc-mock-card-btn"
                       onClick={() => startFaviconSpinner()}
                     >

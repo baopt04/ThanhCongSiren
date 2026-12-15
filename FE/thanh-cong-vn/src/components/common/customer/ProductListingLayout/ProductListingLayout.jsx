@@ -4,11 +4,12 @@ import { Pagination } from "antd";
 import { LoadingOutlined, FilterOutlined, CloseOutlined } from "@ant-design/icons";
 import { ProductCard } from "../ProductCard/ProductCard";
 import { CatalogSidebar, DEFAULT_CATEGORIES, PRICE_RANGES } from "../CatalogSidebar/CatalogSidebar";
-import { getByProductForCategeroy } from "../../../../services/customer/CustomerProductService";
+import { getByProductForCategeroy, searchCategoryBySlug } from "../../../../services/customer/CustomerProductService";
 import { getCachedCustomerCategories, findCategoryInTree } from "../../../../utils/categoriesCache";
 import { queryClient } from "../../../../config/queryClient";
 import {
   categoryProductsQueryKey,
+  categoryProductsBySlugQueryKey,
   prefetchVisibleProductDetails,
 } from "../../../../hooks/queries/customerQueries";
 import { CustomerListingSkeleton } from "../../RouteSkeleton";
@@ -44,15 +45,24 @@ export function ProductListingLayout({
   const [currentPage, setCurrentPage] = useState(urlPage);
   const [filterOpen, setFilterOpen] = useState(false);
 
-  // Danh sách sản phẩm hiện tại (tất cả hoặc theo ID danh mục)
-  const [currentProducts, setCurrentProducts] = useState(products);
+  // Danh sách sản phẩm hiện tại (khởi tạo đồng bộ từ cache nếu đã tải danh mục từ trước)
+  const initialCachedCategory =
+    defaultCategoryId && defaultCategoryId !== "all"
+      ? queryClient.getQueryData(categoryProductsBySlugQueryKey(defaultCategoryId))
+      : null;
+  const hasInitialCachedCategory =
+    Array.isArray(initialCachedCategory) && initialCachedCategory.length > 0;
+
+  const [currentProducts, setCurrentProducts] = useState(
+    hasInitialCachedCategory ? initialCachedCategory : products
+  );
   const [isLoadingCategory, setIsLoadingCategory] = useState(false);
   const [isInitialCategoryLoaded, setIsInitialCategoryLoaded] = useState(
-    !defaultCategoryId || defaultCategoryId === "all"
+    !defaultCategoryId || defaultCategoryId === "all" || hasInitialCachedCategory
   );
   const categoryCacheRef = useRef({});
   const isFirstMountRef = useRef(true);
-  const lastHandledCatRef = useRef(defaultCategoryId || "all");
+  const lastHandledCatRef = useRef(null);
 
   // Đồng bộ sản phẩm ban đầu khi props products thay đổi và chưa chọn danh mục
   useEffect(() => {
@@ -61,10 +71,10 @@ export function ProductListingLayout({
     }
   }, [products, activeCategory]);
 
-  // Sync activeCategory when prop changes (tránh gọi trùng nếu user vừa bấm từ sidebar)
+  // Sync activeCategory when prop changes (luôn chạy trên lần mount đầu nếu có danh mục)
   useEffect(() => {
     const nextCat = defaultCategoryId || "all";
-    if (nextCat === lastHandledCatRef.current && nextCat === activeCategory) {
+    if (lastHandledCatRef.current === nextCat) {
       return;
     }
     lastHandledCatRef.current = nextCat;
@@ -99,15 +109,19 @@ export function ProductListingLayout({
     }
 
     // 2. Xác định categoryId và slug
+    const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     let categoryId = catObj?.id;
     let slug = catObj?.slug;
 
-    // Nếu chưa có categoryId hoặc slug (ví dụ load từ URL param)
+    if (!slug && catIdOrSlug && !UUID_REGEX.test(catIdOrSlug)) {
+      slug = catIdOrSlug;
+    }
+    if (!categoryId && catIdOrSlug && UUID_REGEX.test(catIdOrSlug)) {
+      categoryId = catIdOrSlug;
+    }
+
+    // Thử tra cứu thêm từ cây danh mục nếu thiếu slug hoặc thiếu UUID (không chặn nếu API /category lỗi)
     if (!categoryId || !slug) {
-      const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-      if (!categoryId && UUID_REGEX.test(catIdOrSlug)) {
-        categoryId = catIdOrSlug;
-      }
       try {
         const res = await getCachedCustomerCategories();
         const raw = res?.data || res?.result || res || [];
@@ -116,50 +130,63 @@ export function ProductListingLayout({
           categoryId = categoryId || found.id;
           slug = slug || found.slug;
         }
-      } catch (err) {
-        console.error("Error finding category in tree:", err);
+      } catch {
+        // Bỏ qua lỗi /category để fallback gọi trực tiếp API theo slug
       }
     }
 
-    // Fallback nếu không tìm thấy trong tree
-    if (!categoryId) {
-      categoryId = catIdOrSlug;
-    }
-
-    const activeIdentifier = slug || categoryId;
+    const activeIdentifier = slug || categoryId || catIdOrSlug;
     lastHandledCatRef.current = activeIdentifier;
     setActiveCategory(activeIdentifier);
     setCurrentPage(1);
     setFilterOpen(false);
 
     if (shouldNavigate) {
-      navigate(`/san-pham/${slug || categoryId}`);
+      navigate(`/san-pham/${slug || categoryId || catIdOrSlug}`);
     }
 
-    // 3. Kiểm tra trong TanStack Query cache trước (hiển thị tức thì 0ms khi quay lại)
-    const cached = queryClient.getQueryData(categoryProductsQueryKey(categoryId));
-    if (cached && Array.isArray(cached) && cached.length > 0) {
-      setCurrentProducts(cached);
+    // 3. Kiểm tra cache trước (ưu tiên cache theo slug dùng chung với HomePage, sau đó theo UUID)
+    const slugCacheKey = slug ? categoryProductsBySlugQueryKey(slug) : null;
+    const idCacheKey = categoryId && UUID_REGEX.test(categoryId) ? categoryProductsQueryKey(categoryId) : null;
+
+    const cachedBySlug = slugCacheKey ? queryClient.getQueryData(slugCacheKey) : null;
+    if (Array.isArray(cachedBySlug) && cachedBySlug.length > 0) {
+      setCurrentProducts(cachedBySlug);
       setIsInitialCategoryLoaded(true);
       return;
     }
 
-    // 4. Lấy id danh mục đó truyền vào api getByProductForCategeroy để lấy ra sản phẩm cho người dùng xem
+    const cachedById = idCacheKey ? queryClient.getQueryData(idCacheKey) : null;
+    if (Array.isArray(cachedById) && cachedById.length > 0) {
+      setCurrentProducts(cachedById);
+      setIsInitialCategoryLoaded(true);
+      return;
+    }
+
+    // Xóa sản phẩm cũ ngay lập tức để không hiển thị nhầm sản phẩm của danh mục trước/tất cả
+    setCurrentProducts([]);
     setIsLoadingCategory(true);
     try {
+      const fetchKey = slugCacheKey || idCacheKey || categoryProductsBySlugQueryKey(activeIdentifier);
       const list = await queryClient.fetchQuery({
-        queryKey: categoryProductsQueryKey(categoryId),
+        queryKey: fetchKey,
         queryFn: async () => {
-          const res = await getByProductForCategeroy(categoryId);
+          // Ưu tiên gọi API theo slug (/customer/product/category/:slug) vì ổn định và không phụ thuộc /customer/category
+          if (slug) {
+            const res = await searchCategoryBySlug(slug);
+            const raw = res?.data || (Array.isArray(res) ? res : []);
+            return Array.isArray(raw) ? raw : [];
+          }
+          const res = await getByProductForCategeroy(categoryId || activeIdentifier);
           const raw = res?.data || (Array.isArray(res) ? res : []);
           return Array.isArray(raw) ? raw : [];
         },
-        staleTime: 5 * 60 * 1000,
-        gcTime: 20 * 60 * 1000,
+        staleTime: 10 * 60 * 1000,
+        gcTime: 25 * 60 * 1000,
       });
       setCurrentProducts(list);
     } catch (error) {
-      console.error(`Error loading products for category id "${categoryId}":`, error);
+      console.error(`Error loading products for category "${activeIdentifier}":`, error);
       setCurrentProducts([]);
     } finally {
       setIsLoadingCategory(false);

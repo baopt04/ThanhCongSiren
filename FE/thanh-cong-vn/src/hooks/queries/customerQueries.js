@@ -177,6 +177,19 @@ export function useCategoryProductsBySlugQuery(slug, options = {}) {
   });
 }
 
+export function prefetchCategoryProductsBySlug(slug) {
+  if (!slug || slug === "all") return;
+  return queryClient.prefetchQuery({
+    queryKey: categoryProductsBySlugQueryKey(slug),
+    queryFn: async () => {
+      const res = await searchCategoryBySlug(slug);
+      const list = res?.data || (Array.isArray(res) ? res : []);
+      return Array.isArray(list) ? list : [];
+    },
+    staleTime: 10 * 60 * 1000,
+  });
+}
+
 // 2.3 Chi tiết sản phẩm
 export const productDetailQueryKey = (productId) => [
   "customer",
@@ -269,6 +282,7 @@ function syncProductDetailAliases(detailData, requestedKey) {
 }
 
 export function useProductDetailQuery(productId, options = {}) {
+  const { previewFallback, ...queryOptions } = options;
   return useQuery({
     queryKey: productDetailQueryKey(productId),
     queryFn: async () => {
@@ -279,10 +293,12 @@ export function useProductDetailQuery(productId, options = {}) {
       return data;
     },
     enabled: Boolean(productId),
-    placeholderData: () => findProductInQueryCache(productId),
+    placeholderData: () =>
+      findProductInQueryCache(productId) ||
+      (previewFallback ? normalizeProductPreview(previewFallback) : undefined),
     staleTime: 10 * 60 * 1000, // 10 phút
     gcTime: 30 * 60 * 1000,
-    ...options,
+    ...queryOptions,
   });
 }
 

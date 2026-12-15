@@ -9,15 +9,20 @@ import {
 import { preloadRouteChunks } from "../../utils/preloadChunks";
 import {
   prefetchCustomerProductsPage,
+  prefetchCategoryProductsBySlug,
   prefetchCustomerPosts,
 } from "../../hooks/queries/customerQueries";
 
 function handlePrefetchLink(path) {
   try {
     if (typeof navigator !== "undefined" && navigator.connection?.saveData === true) return;
-    if (path === "/san-pham" || path?.startsWith("/san-pham")) {
+    if (path === "/san-pham") {
       preloadRouteChunks.siren?.();
       prefetchCustomerProductsPage(0, 12);
+    } else if (path?.startsWith("/san-pham/")) {
+      preloadRouteChunks.siren?.();
+      const slug = path.slice("/san-pham/".length).split(/[/?#]/)[0];
+      if (slug) prefetchCategoryProductsBySlug(slug);
     } else if (path === "/tin-tuc" || path?.startsWith("/tin-tuc")) {
       preloadRouteChunks.news?.();
       prefetchCustomerPosts();

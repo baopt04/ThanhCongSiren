@@ -34,7 +34,7 @@ export function SirenPage() {
       : res?.data || res?.result || res?.content || [];
   }, [res]);
 
-  const products = Array.isArray(rawList) ? rawList : [];
+  const products = isAllCategory && Array.isArray(rawList) ? rawList : [];
 
   const pagination = useMemo(() => {
     if (res?.pagination) {

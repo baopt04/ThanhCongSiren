@@ -29,9 +29,9 @@ const fallbackCategories = [
     slug: "coi-hu-bao-dong",
     path: "/san-pham/coi-hu-bao-dong",
     children: [
-      { label: "Còi báo động động cơ điện cỡ lớn (Thủy điện / Quân đội)", slug: "coi-bao-dong-dong-co-dien-co-lon", path: "/san-pham/coi-bao-dong-dong-co-dien-co-lon" },
-      { label: "Còi báo động chống cháy nổ (Lion King LK-EX)", slug: "coi-hu-chong-chay-no", path: "/san-pham/coi-hu-chong-chay-no" },
-      { label: "Còi báo động động cơ điện cỡ nhỏ", slug: "coi-hu-co-nho", path: "/san-pham/coi-hu-co-nho" },
+      { label: "Còi báo động động cơ điện cỡ lớn (Thủy điện / Quân đội)", slug: "coi-bao-dong-co-lon", path: "/san-pham/coi-bao-dong-co-lon" },
+      { label: "Còi báo động chống cháy nổ (Lion King LK-EX)", slug: "coi-bao-dong-dong-co-dien-chong-chay-no", path: "/san-pham/coi-bao-dong-dong-co-dien-chong-chay-no" },
+      { label: "Còi báo động động cơ điện cỡ nhỏ", slug: "coi-bao-dong-co-nho", path: "/san-pham/coi-bao-dong-co-nho" },
       { label: "Còi báo động quay tay di động", slug: "coi-bao-dong-quay-tay", path: "/san-pham/coi-bao-dong-quay-tay" }
     ]
   },
@@ -42,8 +42,8 @@ const fallbackCategories = [
     children: [
       { label: "Máy thổi khí động cơ xăng", slug: "may-thoi-khi-dong-co-xang", path: "/san-pham/may-thoi-khi-dong-co-xang" },
       { label: "Máy thổi khí động cơ điện", slug: "may-thoi-khi-dong-co-dien", path: "/san-pham/may-thoi-khi-dong-co-dien" },
-      { label: "Máy thổi khí áp lực nước", slug: "may-thoi-khi-ap-luc-nuoc", path: "/san-pham/may-thoi-khi-ap-luc-nuoc" },
-      { label: "Ống dẫn khí & phụ kiện PCCC", slug: "ong-dan-khi-phu-kien", path: "/san-pham/ong-dan-khi-phu-kien" }
+      { label: "Máy thổi khí áp lực nước", slug: "may-thoi-khi-chay-bang-ap-luc-nuoc", path: "/san-pham/may-thoi-khi-chay-bang-ap-luc-nuoc" },
+      { label: "Quạt thổi khí & phụ kiện PCCC", slug: "quat-thoi-khi", path: "/san-pham/quat-thoi-khi" }
     ]
   },
   { label: "Thiết bị PCCC và CNCH", slug: "thiet-bi-bao-chay", path: "/san-pham/thiet-bi-bao-chay" },

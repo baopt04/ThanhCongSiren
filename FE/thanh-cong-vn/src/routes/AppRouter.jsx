@@ -130,25 +130,15 @@ let _dynamicCategorySlugs = null;
 
 function ProductRouteHandler() {
   const { param } = useParams();
-  const [isCategory, setIsCategory] = useState(() => {
-    if (!param) return true;
-    if (UUID_REGEX.test(param)) return false;
-    if (KNOWN_CATEGORY_SLUGS.has(param)) return true;
-    if (_dynamicCategorySlugs) return _dynamicCategorySlugs.has(param);
-    return false;
-  });
+  const [dynamicSlugs, setDynamicSlugs] = useState(() => _dynamicCategorySlugs);
+
+  const isKnownCategory =
+    !param ||
+    (!UUID_REGEX.test(param) &&
+      (KNOWN_CATEGORY_SLUGS.has(param) || Boolean(dynamicSlugs?.has(param))));
 
   useEffect(() => {
-    if (!param || UUID_REGEX.test(param)) {
-      setIsCategory(false);
-      return;
-    }
-    if (KNOWN_CATEGORY_SLUGS.has(param)) {
-      setIsCategory(true);
-      return;
-    }
-    if (_dynamicCategorySlugs) {
-      setIsCategory(_dynamicCategorySlugs.has(param));
+    if (!param || UUID_REGEX.test(param) || KNOWN_CATEGORY_SLUGS.has(param) || _dynamicCategorySlugs) {
       return;
     }
 
@@ -166,11 +156,11 @@ function ProductRouteHandler() {
         extractSlugs(tree?.data || tree);
         _dynamicCategorySlugs = slugs;
         if (mounted) {
-          setIsCategory(slugs.has(param));
+          setDynamicSlugs(slugs);
         }
       })
       .catch(() => {
-        if (mounted) setIsCategory(false);
+        // Fallback giữ nguyên phân loại đồng bộ
       });
 
     return () => {
@@ -178,12 +168,12 @@ function ProductRouteHandler() {
     };
   }, [param]);
 
-  if (isCategory) {
-    return <SirenPage />;
+  if (isKnownCategory) {
+    return <SirenPage key={`cat-${param || "all"}`} />;
   }
   return (
     <Suspense fallback={<CustomerDetailSkeleton />}>
-      <ProductDetail />
+      <ProductDetail key={`prod-${param}`} />
     </Suspense>
   );
 }
