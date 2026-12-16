@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { Seo } from "../../components/common/Seo";
+import { PartnersSection } from "../../components/common/customer/home/PartnersSection";
 import "./AboutPage.css";
 import logoImg from "../../assets/logo.webp";
 import nhaMayThuyDien360 from "../../assets/images/projects/nha-may-thuy-dien-360.webp";
@@ -126,7 +127,7 @@ export function AboutPage() {
         {/* 2. Tiêu đề trang sáng sủa, trang nhã */}
         <div className="about-header-simple">
           <span className="about-badge-sub">THÀNH CÔNG VIỆT NAM</span>
-          <h1>CÔNG TY TNHH THÀNH CÔNG VIỆT NAM</h1>
+          <h1 style={{ color: "#B91c1c" }}>CÔNG TY TNHH THÀNH CÔNG VIỆT NAM</h1>
           <p>
             Đơn vị uy tín hàng đầu tại Việt Nam chuyên cung cấp giải pháp còi hú báo động công suất lớn,
             còi báo xả lũ thủy điện & thiết bị PCCC - CNCH nhập khẩu chính hãng Lion King.
@@ -162,7 +163,7 @@ export function AboutPage() {
                 <span className="about-stat-name">Lion King chính hãng</span>
               </div>
               <div className="about-stat-box">
-                <span className="about-stat-val">500+</span>
+                <span className="about-stat-val">100+</span>
                 <span className="about-stat-name">Dự án toàn quốc</span>
               </div>
               <div className="about-stat-box">
@@ -306,22 +307,13 @@ export function AboutPage() {
             <p>Sự tin tưởng của Quý khách hàng trong suốt thời gian qua là động lực to lớn giúp công ty phát triển bền vững.</p>
           </div>
 
-          <div className="about-partners-img-box">
-            <img
-              src={khachHangNoiVe360}
-              srcSet={`${khachHangNoiVe360} 360w, ${khachHangNoiVe720} 720w`}
-              sizes="(max-width: 768px) 100vw, 720px"
-              alt="Đối tác tiêu biểu Thành Công Việt Nam"
-              loading="lazy"
-              decoding="async"
-              width={720}
-              height={450}
-              onError={(e) => {
-                e.target.style.display = "none";
-              }}
-            />
-          </div>
+          <PartnersSection
+            title="Các đối tác tin cậy của Thành Công Việt Nam"
+            variant="embedded"
+          />
 
+
+          {/* 
           <div className="about-partner-tags-clean">
             <span>Tổng Công Ty Sông Đà</span>
             <span>Tập Đoàn Quốc Cường Gia Lai</span>
@@ -329,7 +321,7 @@ export function AboutPage() {
             <span>Các Ban Quản Lý Khu Công Nghiệp</span>
             <span>Cảnh Sát PCCC & CNCH</span>
             <span>Hệ Thống Sân Golf & Resort</span>
-          </div>
+          </div> */}
 
           {/* Banner liên hệ nhanh */}
           <div className="about-quick-cta-clean">

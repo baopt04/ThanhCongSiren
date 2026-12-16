@@ -308,7 +308,7 @@ export default function News() {
                       onMouseEnter={() => {
                         try {
                           preloadRouteChunks.newsDetail?.();
-                        } catch {}
+                        } catch { }
                       }}
                     >
                       {/* Ảnh bài viết bên trái */}
@@ -447,12 +447,11 @@ export default function News() {
             {/* Widget 1: Hotline Tư Vấn Kỹ Thuật 24/7 */}
             <div className="tc-widget-box tc-widget-hotline">
               <div className="tc-widget-header">
-                <PhoneOutlined className="tc-widget-icon" />
                 <h3>TƯ VẤN KỸ THUẬT & DỰ ÁN</h3>
               </div>
               <div className="tc-widget-body">
                 <p className="tc-hotline-desc">
-                  Liên hệ trực tiếp với kỹ sư giải pháp để nhận bản vẽ nguyên lý và báo giá còi hú cảnh báo:
+                  Liên hệ trực tiếp với kỹ thuật giải pháp để giải đáp về nguyên lý còi và báo giá còi hú cảnh báo:
                 </p>
                 <a href="tel:0865130088" className="tc-hotline-call-btn">
                   <PhoneOutlined />

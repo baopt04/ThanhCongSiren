@@ -21,6 +21,14 @@ import { HeaderNav } from "./HeaderNav";
 import { HeaderMobileDrawer } from "./HeaderMobileDrawer";
 import logoImg from "../../assets/logo.webp";
 
+function formatCategoryLabel(text) {
+  if (!text || typeof text !== "string") return "";
+  const trimmed = text.trim();
+  if (!trimmed) return "";
+  const lower = trimmed.toLocaleLowerCase("vi-VN");
+  return lower.charAt(0).toLocaleUpperCase("vi-VN") + lower.slice(1);
+}
+
 // Fallback danh mục khi API không trả dữ liệu
 const fallbackCategories = [
   { label: "Tủ điều khiển", slug: "tu-dieu-khien", path: "/san-pham/tu-dieu-khien" },
@@ -30,8 +38,8 @@ const fallbackCategories = [
     slug: "coi-hu-bao-dong",
     path: "/san-pham/coi-hu-bao-dong",
     children: [
-      { label: "Còi báo động động cơ điện cỡ lớn (Thủy điện / Quân đội)", slug: "coi-bao-dong-co-lon", path: "/san-pham/coi-bao-dong-co-lon" },
-      { label: "Còi báo động chống cháy nổ (Lion King LK-EX)", slug: "coi-bao-dong-dong-co-dien-chong-chay-no", path: "/san-pham/coi-bao-dong-dong-co-dien-chong-chay-no" },
+      { label: "Còi báo động động cơ điện cỡ lớn (thủy điện / quân đội)", slug: "coi-bao-dong-co-lon", path: "/san-pham/coi-bao-dong-co-lon" },
+      { label: "Còi báo động chống cháy nổ (lion king lk-ex)", slug: "coi-bao-dong-dong-co-dien-chong-chay-no", path: "/san-pham/coi-bao-dong-dong-co-dien-chong-chay-no" },
       { label: "Còi báo động động cơ điện cỡ nhỏ", slug: "coi-bao-dong-co-nho", path: "/san-pham/coi-bao-dong-co-nho" },
       { label: "Còi báo động quay tay di động", slug: "coi-bao-dong-quay-tay", path: "/san-pham/coi-bao-dong-quay-tay" }
     ]
@@ -44,16 +52,16 @@ const fallbackCategories = [
       { label: "Máy thổi khí động cơ xăng", slug: "may-thoi-khi-dong-co-xang", path: "/san-pham/may-thoi-khi-dong-co-xang" },
       { label: "Máy thổi khí động cơ điện", slug: "may-thoi-khi-dong-co-dien", path: "/san-pham/may-thoi-khi-dong-co-dien" },
       { label: "Máy thổi khí áp lực nước", slug: "may-thoi-khi-chay-bang-ap-luc-nuoc", path: "/san-pham/may-thoi-khi-chay-bang-ap-luc-nuoc" },
-      { label: "Quạt thổi khí & phụ kiện PCCC", slug: "quat-thoi-khi", path: "/san-pham/quat-thoi-khi" }
+      { label: "Quạt thổi khí & phụ kiện pccc", slug: "quat-thoi-khi", path: "/san-pham/quat-thoi-khi" }
     ]
   },
-  { label: "Thiết bị PCCC và CNCH", slug: "thiet-bi-bao-chay", path: "/san-pham/thiet-bi-bao-chay" },
+  { label: "Thiết bị pccc và cnch", slug: "thiet-bi-bao-chay", path: "/san-pham/thiet-bi-bao-chay" },
   { label: "Đệm hơi cứu hộ cứu nạn", slug: "dem-hoi-cuu-ho-cuu-nan", path: "/san-pham/dem-hoi-cuu-ho-cuu-nan" },
-  { label: "Còi Hú Xé Gió", slug: "coi-hu-xe-gio", path: "/san-pham/coi-hu-xe-gio" },
-  { label: "Còi Báo Cháy", slug: "coi-bao-chay", path: "/san-pham/coi-bao-chay" },
-  { label: "Còi Báo Giờ Tự Động", slug: "coi-bao-gio", path: "/san-pham/coi-bao-gio" },
-  { label: "Còi Hú Chống Trộm", slug: "coi-hu-chong-trom", path: "/san-pham/coi-hu-chong-trom" },
-  { label: "Quạt Thổi Khí & Quạt Hút Khói", slug: "quat-thoi-khi", path: "/san-pham/quat-thoi-khi" }
+  { label: "Còi hú xé gió", slug: "coi-hu-xe-gio", path: "/san-pham/coi-hu-xe-gio" },
+  { label: "Còi báo cháy", slug: "coi-bao-chay", path: "/san-pham/coi-bao-chay" },
+  { label: "Còi báo giờ tự động", slug: "coi-bao-gio", path: "/san-pham/coi-bao-gio" },
+  { label: "Còi hú chống trộm", slug: "coi-hu-chong-trom", path: "/san-pham/coi-hu-chong-trom" },
+  { label: "Quạt thổi khí & quạt hút khói", slug: "quat-thoi-khi", path: "/san-pham/quat-thoi-khi" }
 ];
 
 function mapApiToHeaderFormat(apiCategories) {
@@ -61,7 +69,7 @@ function mapApiToHeaderFormat(apiCategories) {
     .filter((cat) => cat.status === 1)
     .map((cat) => {
       const item = {
-        label: cat.name,
+        label: formatCategoryLabel(cat.name),
         slug: cat.slug,
         path: `/san-pham/${cat.slug}`,
       };
@@ -69,7 +77,7 @@ function mapApiToHeaderFormat(apiCategories) {
         item.children = cat.children
           .filter((child) => child.status === 1)
           .map((child) => ({
-            label: child.name,
+            label: formatCategoryLabel(child.name),
             slug: child.slug,
             path: `/san-pham/${child.slug}`,
           }));

@@ -532,6 +532,7 @@
   padding: 0 16px;
   display: flex;
   align-items: center;
+  justify-content: center;
   position: relative;
   flex-wrap: nowrap;
 }
@@ -716,16 +717,18 @@
   border-radius: 2px 2px 0 0;
 }
 
-/* Main Nav Links — Đảm bảo không bị xuống dòng */
+/* Main Nav Links — Căn giữa và phân bổ đều, không xuống dòng */
 .tc-main-nav-links {
   display: flex;
   align-items: center;
+  justify-content: space-evenly;
   list-style: none;
-  margin: 0;
+  margin: 0 auto;
   padding: 0;
-  gap: 4px;
+  gap: clamp(8px, 1.8vw, 24px);
   flex-wrap: nowrap;
   flex: 1;
+  max-width: 1080px;
 }
 
 .tc-main-nav-links > li {
@@ -800,8 +803,9 @@
   }
 
   .tc-main-nav-links {
-    padding-left: 6px;
-    gap: 1px;
+    padding-left: 0;
+    justify-content: center;
+    gap: 4px;
   }
 
   .tc-main-nav-links > li > a {

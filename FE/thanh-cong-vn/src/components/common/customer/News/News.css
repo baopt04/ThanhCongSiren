@@ -549,6 +549,129 @@
   margin: 0 0 12px 0;
 }
 
+.tc-hotline-call-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: linear-gradient(135deg, #d90429 0%, #b91c1c 100%);
+  color: #ffffff !important;
+  text-decoration: none;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 0.4px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+  box-shadow: 0 4px 12px rgba(217, 4, 41, 0.22);
+}
+
+.tc-hotline-call-btn:hover {
+  background: linear-gradient(135deg, #b91c1c 0%, #991b1b 100%);
+  color: #ffffff !important;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(217, 4, 41, 0.3);
+}
+
+.tc-hotline-time {
+  display: block;
+  margin-top: 10px;
+  text-align: center;
+  font-size: 12px;
+  color: #64748b;
+  font-weight: 500;
+}
+
+/* Trust Commitments Widget */
+.tc-trust-list {
+  list-style: none;
+  margin: 0;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.tc-trust-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #334155;
+}
+
+.tc-trust-check {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #dcfce7;
+  color: #16a34a;
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* Quick Quote CTA Banner Widget */
+.tc-widget-cta-banner {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 58%, #991b1b 100%);
+  border-radius: 14px;
+  padding: 22px 20px;
+  color: #ffffff;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14);
+}
+
+.tc-cta-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tc-cta-inner h4 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.35;
+}
+
+.tc-cta-inner p {
+  margin: 0 0 6px 0;
+  font-size: 13px;
+  color: #cbd5e1;
+  line-height: 1.55;
+}
+
+.tc-cta-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 16px;
+  background: #ffffff;
+  color: #b91c1c !important;
+  border-radius: 9px;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+}
+
+.tc-cta-btn:hover {
+  background: #fef2f2;
+  color: #991b1b !important;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+}
+
 .tc-hotline-phone-btn {
   display: flex;
   align-items: center;
@@ -747,7 +870,8 @@
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .tc-widget-products {
+  .tc-widget-products,
+  .tc-widget-cta-banner {
     grid-column: span 2;
   }
 }
@@ -781,7 +905,8 @@
     grid-template-columns: 1fr;
   }
 
-  .tc-widget-products {
+  .tc-widget-products,
+  .tc-widget-cta-banner {
     grid-column: span 1;
   }
 }

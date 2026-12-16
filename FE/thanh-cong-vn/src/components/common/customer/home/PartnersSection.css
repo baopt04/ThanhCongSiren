@@ -1,0 +1,156 @@
+/* ═══════════════════════════════════════════
+   PARTNERS SECTION — Infinite Left-to-Right Marquee
+   ═══════════════════════════════════════════ */
+
+.tc-home-partners-section {
+  width: 100%;
+  padding: 24px 16px 28px;
+  background: #ffffff;
+}
+
+.tc-home-partners-container {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.tc-partners-viewport {
+  width: 100%;
+  overflow: hidden;
+  padding: 10px 0;
+  position: relative;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000000 5%,
+    #000000 95%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000000 5%,
+    #000000 95%,
+    transparent 100%
+  );
+}
+
+.tc-partners-viewport.is-embedded {
+  margin: 0 auto 24px;
+}
+
+.tc-partners-track {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  will-change: transform;
+  animation: tcPartnerMarqueeLTR 36s linear infinite;
+}
+
+.tc-partners-viewport:hover .tc-partners-track {
+  animation-play-state: paused;
+}
+
+.tc-partners-group {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-right: 18px;
+  flex-shrink: 0;
+}
+
+.tc-partner-logo-card {
+  width: 168px;
+  height: 92px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.tc-partner-logo-card:hover {
+  border-color: #fca5a5;
+  box-shadow: 0 6px 16px rgba(185, 28, 28, 0.08);
+  transform: translateY(-2px);
+}
+
+.tc-partner-logo-img {
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Cân bằng tỷ lệ thị giác giữa logo vuông, trung bình và logo chữ ngang */
+.tc-partner-logo-img.is-square {
+  max-width: 74%;
+  max-height: 78%;
+}
+
+.tc-partner-logo-img.is-medium {
+  max-width: 84%;
+  max-height: 72%;
+}
+
+.tc-partner-logo-img.is-wide {
+  max-width: 90%;
+  max-height: 60%;
+}
+
+@keyframes tcPartnerMarqueeLTR {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (max-width: 768px) {
+  .tc-home-partners-section {
+    padding: 16px 12px 20px;
+  }
+
+  .tc-partners-track {
+    animation-duration: 28s;
+  }
+
+  .tc-partners-group {
+    gap: 12px;
+    padding-right: 12px;
+  }
+
+  .tc-partner-logo-card {
+    width: 136px;
+    height: 76px;
+    padding: 10px 12px;
+    border-radius: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tc-partners-track {
+    animation: none;
+    flex-wrap: wrap;
+    width: 100%;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .tc-partners-group[aria-hidden="true"] {
+    display: none;
+  }
+
+  .tc-partners-group {
+    flex-wrap: wrap;
+    justify-content: center;
+    padding-right: 0;
+  }
+}

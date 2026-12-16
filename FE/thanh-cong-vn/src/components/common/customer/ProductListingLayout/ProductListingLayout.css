@@ -254,33 +254,52 @@
    ═══════════════════════════════════════════ */
 .tc-siren-guide-card {
   background: #ffffff;
-  border-radius: 8px;
+  border-radius: 14px;
   border: 1px solid #e2e8f0;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
   padding: 24px;
-  margin-top: 20px;
+  margin-top: 12px;
 }
 
 .tc-guide-header {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding-bottom: 12px;
-  border-bottom: 2px solid #d90429;
-  margin-bottom: 16px;
+  gap: 14px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #f1f5f9;
+  margin-bottom: 18px;
+}
+
+.tc-guide-ic-wrap {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #fef2f2;
+  border: 1px solid #fee2e2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .tc-guide-ic {
-  font-size: 24px;
+  font-size: 20px;
   color: #d90429;
 }
 
 .tc-guide-header h2 {
-  font-size: 16px;
-  font-weight: 800;
+  font-size: 16.5px;
+  font-weight: 750;
   color: #0f172a;
   margin: 0;
-  letter-spacing: 0.3px;
+  line-height: 1.35;
+}
+
+.tc-guide-subtitle {
+  margin: 3px 0 0 0;
+  font-size: 13px;
+  color: #64748b;
+  line-height: 1.45;
 }
 
 .tc-guide-body {
@@ -289,20 +308,60 @@
   color: #334155;
 }
 
-.tc-guide-body ul {
-  padding-left: 20px;
-  margin: 12px 0 20px 0;
+.tc-guide-body > p {
+  margin: 0 0 14px 0;
+  color: #475569;
 }
 
-.tc-guide-body li {
-  margin-bottom: 8px;
+.tc-guide-grid {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 18px 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.tc-guide-grid li {
+  background: #f8fafc;
+  border: 1px solid #edf2f7;
+  border-radius: 10px;
+  padding: 13px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+
+.tc-guide-grid li strong {
+  color: #0f172a;
+  font-size: 13.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.tc-guide-grid li strong::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #d90429;
+  flex-shrink: 0;
+}
+
+.tc-guide-grid li span {
+  font-size: 12.8px;
+  color: #475569;
+  line-height: 1.5;
 }
 
 .tc-guide-cta {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
   padding: 14px 18px;
-  border-radius: 8px;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -310,28 +369,58 @@
   margin-top: 16px;
 }
 
-.tc-guide-cta span {
+.tc-guide-cta > span {
   font-weight: 700;
-  color: #991b1b;
+  color: #0f172a;
   font-size: 13.5px;
 }
 
-.tc-guide-phone-btn {
-  background: #d90429;
-  color: #ffffff;
-  padding: 8px 16px;
-  border-radius: 6px;
-  font-weight: 800;
-  font-size: 13px;
-  text-decoration: none;
+.tc-guide-cta-text {
   display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tc-guide-cta-text strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.tc-guide-cta-text span {
+  font-size: 12.5px;
+  color: #64748b;
+}
+
+.tc-guide-phone-btn {
+  background: linear-gradient(135deg, #d90429 0%, #b91c1c 100%);
+  color: #ffffff !important;
+  padding: 10px 18px;
+  min-height: 42px;
+  border-radius: 9px;
+  font-weight: 700;
+  font-size: 13.5px;
+  text-decoration: none;
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  transition: background 0.2s ease;
+  justify-content: center;
+  gap: 8px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(217, 4, 41, 0.2);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.tc-guide-phone-btn .anticon,
+.tc-guide-phone-btn span {
+  color: #ffffff !important;
 }
 
 .tc-guide-phone-btn:hover {
-  background: #b91c1c;
+  background: linear-gradient(135deg, #b91c1c 0%, #991b1b 100%);
+  color: #ffffff !important;
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px rgba(217, 4, 41, 0.28);
 }
 
 /* ═══════════════════════════════════════════
@@ -473,9 +562,23 @@
     gap: 10px;
   }
 
+  .tc-siren-guide-card {
+    padding: 18px 14px;
+  }
+
+  .tc-guide-header {
+    align-items: flex-start;
+  }
+
+  .tc-guide-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
   .tc-guide-cta {
     flex-direction: column;
     align-items: flex-start;
+    padding: 14px;
   }
 
   .tc-guide-phone-btn {

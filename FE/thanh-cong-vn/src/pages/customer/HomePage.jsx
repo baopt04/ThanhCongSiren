@@ -5,6 +5,7 @@ import { InfoStrip } from "../../components/common/customer/home/InfoStrip";
 import { ProductSection } from "../../components/common/customer/home/ProductSection";
 import { ProjectsSection } from "../../components/common/customer/home/ProjectsSection";
 import { NewsSection } from "../../components/common/customer/home/NewsSection";
+import { PartnersSection } from "../../components/common/customer/home/PartnersSection";
 import { FastQuoteBanner } from "../../components/common/customer/home/FastQuoteBanner";
 import {
   useHomeSectionsQuery,
@@ -326,7 +327,10 @@ export function HomePage() {
       {/* 8. Section: Tin tức (Matching mockup Ảnh 2) */}
       <NewsSection />
 
-      {/* 8. Section: Cần báo giá nhanh? (Inline callout card matching mockup) */}
+      {/* 9. Section: Các đối tác lâu năm của công ty */}
+      <PartnersSection />
+
+      {/* 10. Section: Cần báo giá nhanh? (Inline callout card matching mockup) */}
       <FastQuoteBanner />
 
       {/* Quick Quote Modal loaded on-demand */}

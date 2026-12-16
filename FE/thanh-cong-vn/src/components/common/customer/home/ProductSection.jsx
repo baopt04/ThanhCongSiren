@@ -71,15 +71,14 @@ export const ProductSection = memo(function ProductSection({
             <h2 className="tc-section-title-text">{title || "Sản phẩm"}</h2>
           </div>
           <Link to={viewAllPath} className="tc-section-more-link">
-            Xem tất cả
+            Xem tất cả →
           </Link>
         </div>
 
         {/* 4-Column Product Grid (Hoặc cuộn ngang trên mobile nếu isScrollableOnMobile) */}
         <div
-          className={`tc-product-grid-4 ${
-            isScrollableOnMobile ? "tc-product-scroll-mobile" : ""
-          }`}
+          className={`tc-product-grid-4 ${isScrollableOnMobile ? "tc-product-scroll-mobile" : ""
+            }`}
           onScroll={isScrollableOnMobile ? handleScroll : undefined}
         >
           {displayItems.map((item, idx) => {

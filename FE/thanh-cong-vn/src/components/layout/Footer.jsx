@@ -36,7 +36,7 @@ export function Footer() {
             </div>
             <div className="tc-footer-contact-item">
               <PhoneOutlined className="tc-foot-icon" />
-              <span>Điện thoại văn phòng: <a href="tel:02466873822" className="tc-footer-phone">02466.873.822</a> - <a href="tel:0865130088" className="tc-footer-phone">0865.130.088</a></span>
+              <span>Điện thoại văn phòng: <a href="tel:02466873822" className="tc-footer-phone">0364.862.148</a> - <a href="tel:0865130088" className="tc-footer-phone">0865.130.088</a></span>
             </div>
             <div className="tc-footer-contact-item">
               <MailOutlined className="tc-foot-icon" />

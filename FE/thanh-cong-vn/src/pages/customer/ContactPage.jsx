@@ -68,7 +68,7 @@ export function ContactPage() {
           <div className="contact-left-card">
             <div className="contact-company-top">
               <span className="contact-auth-tag">ĐẠI LÝ ỦY QUYỀN LION KING</span>
-              <h2>CÔNG TY TNHH THÀNH CÔNG VIỆT NAM</h2>
+              <h2 style={{ color: "#B91C1C" }}>CÔNG TY TNHH THÀNH CÔNG VIỆT NAM</h2>
               <p className="contact-mst-text">
                 Mã số thuế: <strong>0107552155</strong> — Sở KH&ĐT TP. Hà Nội cấp ngày 05/09/2016
               </p>
@@ -85,38 +85,11 @@ export function ContactPage() {
                 </div>
                 <div className="contact-item-text">
                   <span className="contact-item-label">Địa chỉ trụ sở chính:</span>
-                  <p>Số 7, Ngách 68/8, Tổ 2, Phường Phú Diễn, Quận Bắc Từ Liêm, TP. Hà Nội</p>
+                  <p>Số 9, Ngõ 68, đường Phú Diễn, phường Phú Diễn, TP. Hà Nội</p>
                 </div>
               </div>
 
-              {/* Văn phòng làm việc */}
-              <div className="contact-detail-item">
-                <div className="contact-item-icon">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-                    <circle cx="12" cy="10" r="3" />
-                  </svg>
-                </div>
-                <div className="contact-item-text">
-                  <span className="contact-item-label">Địa chỉ văn phòng giao dịch:</span>
-                  <p>Số 9, Ngõ 68, Đường Phú Diễn, Quận Bắc Từ Liêm, TP. Hà Nội</p>
-                </div>
-              </div>
 
-              {/* Hotline dự án */}
-              <div className="contact-detail-item highlight">
-                <div className="contact-item-icon hot">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
-                  </svg>
-                </div>
-                <div className="contact-item-text">
-                  <span className="contact-item-label">Hotline tư vấn dự án & Zalo (24/7):</span>
-                  <a href="tel:0865130088" className="contact-hotline-link">
-                    0865.130.088
-                  </a>
-                </div>
-              </div>
 
               {/* Điện thoại bàn */}
               <div className="contact-detail-item">
@@ -129,7 +102,19 @@ export function ContactPage() {
                 <div className="contact-item-text">
                   <span className="contact-item-label">Điện thoại văn phòng:</span>
                   <p>
-                    <a href="tel:0364862148">0364.862.148</a> — <a href="tel:0865130088">0865.130.088</a>
+                    <a href="tel:0364862148">0364.862.148</a>
+                  </p>
+                </div>
+                <div className="contact-item-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
+                    <line x1="12" y1="18" x2="12.01" y2="18" />
+                  </svg>
+                </div>
+                <div className="contact-item-text">
+                  <span className="contact-item-label">Liên hệ báo giá:</span>
+                  <p>
+                    <a href="tel:0865130088">0865.130.088</a>
                   </p>
                 </div>
               </div>

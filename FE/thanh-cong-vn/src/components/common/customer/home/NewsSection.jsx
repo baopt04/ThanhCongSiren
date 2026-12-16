@@ -93,7 +93,7 @@ export const NewsSection = memo(function NewsSection() {
             <h2 className="tc-section-title-text">Tin tức</h2>
           </div>
           <Link to="/tin-tuc" className="tc-section-more-link" onClick={() => startFaviconSpinner()}>
-            Xem tất cả
+            Xem tất cả →
           </Link>
         </div>
 
@@ -120,7 +120,6 @@ export const NewsSection = memo(function NewsSection() {
                 />
               ) : null}
               <div className="tc-news-featured-label">
-                <span>Tin nổi bật</span>
               </div>
             </Link>
             <h3 className="tc-news-featured-title">
@@ -152,9 +151,7 @@ export const NewsSection = memo(function NewsSection() {
                       height={120}
                     />
                   ) : null}
-                  <div className="tc-news-side-thumb-label">
-                    <span>{post.isVideo ? "Video" : "Ảnh"}</span>
-                  </div>
+
                   {post.isVideo && (
                     <div className="tc-news-video-badge">
                       <PlayCircleFilled />

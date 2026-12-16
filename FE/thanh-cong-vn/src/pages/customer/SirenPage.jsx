@@ -91,29 +91,49 @@ export function SirenPage() {
   };
 
   const guideCard = (
-    <div className="tc-siren-guide-card">
+    <section className="tc-siren-guide-card" aria-label="Hướng dẫn lựa chọn còi hú báo động">
       <div className="tc-guide-header">
-        <SafetyCertificateOutlined className="tc-guide-ic" />
-        <h2>HƯỚNG DẪN LỰA CHỌN CÒI HÚ BÁO ĐỘNG DỰ ÁN THỦY ĐIỆN & QUÂN ĐỘI</h2>
+
+        <div>
+          <h2>Hướng dẫn lựa chọn còi hú báo động cho dự án</h2>
+          <p className="tc-guide-subtitle">
+            4 tiêu chí kỹ thuật quan trọng khi chọn còi cho thủy điện, hồ chứa nước &amp; khu quân sự
+          </p>
+        </div>
       </div>
+
       <div className="tc-guide-body">
-        <p>
-          Khi chọn còi hú cho trạm quan trắc thủy điện, hồ chứa nước hay khu quân sự, Quý khách cần lưu ý:
-        </p>
-        <ul>
-          <li><strong>Bán kính âm thanh:</strong> Chọn bán kính phát âm từ 1km đến 10km tùy diện tích xả lũ.</li>
-          <li><strong>Công suất & Điện áp:</strong> Còi cỡ lớn dùng điện 3 pha 380V (công suất từ 3kW đến 10kW).</li>
-          <li><strong>Tủ GSM/4G từ xa:</strong> Vận hành kích hoạt từ xa qua điện thoại hoặc hệ thống SCADA.</li>
-          <li><strong>Hồ sơ CO/CQ gốc:</strong> Kèm chứng nhận nguồn gốc Lion King chính hãng nghiệm thu dự án.</li>
+        <ul className="tc-guide-grid">
+          <li>
+            <strong>Bán kính âm thanh</strong>
+            <span>Chọn công suất phát âm từ 1km đến 8km tùy địa hình cảnh báo xả lũ.</span>
+          </li>
+          <li>
+            <strong>Công suất &amp; Điện áp</strong>
+            <span>Còi cỡ lớn vận hành điện 3 pha 380V với dải công suất từ 3kW đến 10kW.</span>
+          </li>
+          <li>
+            <strong>Tủ điều khiển GSM/4G/WIFI</strong>
+            <span>Hỗ trợ kích hoạt từ xa qua điện thoại hoặc tích hợp hệ thống SCADA.</span>
+          </li>
+          <li>
+            <strong>Hồ sơ CO/CQ gốc</strong>
+            <span>Đầy đủ chứng nhận xuất xứ, chất lượng Lion King phục vụ nghiệm thu dự án.</span>
+          </li>
         </ul>
+
         <div className="tc-guide-cta">
-          <span>Cần tư vấn bản vẽ kỹ thuật & báo giá dự án?</span>
+          <div className="tc-guide-cta-text">
+            <strong>Cần tư vấn bản vẽ kỹ thuật &amp; báo giá dự án?</strong>
+            <span>Kỹ sư Thành Công Việt Nam hỗ trợ khảo sát &amp; lên phương án 24/7</span>
+          </div>
           <a href="tel:0865130088" className="tc-guide-phone-btn">
-            <PhoneOutlined /> Hotline Kỹ Thuật: 0865.130.088
+            <PhoneOutlined />
+            <span>Hotline: 0865.130.088</span>
           </a>
         </div>
       </div>
-    </div>
+    </section>
   );
 
   const displayTitle = categoryName || (activeCategorySlug !== "all" ? activeCategorySlug : "Danh sách sản phẩm");
