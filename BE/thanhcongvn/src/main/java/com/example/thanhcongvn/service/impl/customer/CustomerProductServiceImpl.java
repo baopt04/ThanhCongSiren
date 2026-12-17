@@ -270,15 +270,21 @@ public class CustomerProductServiceImpl implements CustomerProductService {
                         "━━━━━━━━━━━━━━━━━━\n" +
                         "<i>Vui lòng liên hệ khách hàng để tư vấn.</i>",
                 dateTime,
-                HtmlUtils.htmlEscape(quote.getName()),
-                HtmlUtils.htmlEscape(quote.getNumberPhone()),
-                HtmlUtils.htmlEscape(quote.getProject()),
-                HtmlUtils.htmlEscape(quote.getNote())
+                escapeTelegramHtml(quote.getName()),
+                escapeTelegramHtml(quote.getNumberPhone()),
+                escapeTelegramHtml(quote.getProject()),
+                escapeTelegramHtml(quote.getNote())
         );
         notificationSerice.sendMessageTelegramBot(message);
         return quote;
     }
-
+    private String escapeTelegramHtml(String text) {
+        if (text == null) return "";
+        return text
+                .replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;");
+    }
     @Override
     @Cacheable(cacheNames = "categoryProductsById", key = "#categoryId + '|' + #pageable")
     public Page<ListProductResponse> getProductsByCategory(String categoryId, Pageable pageable) {
