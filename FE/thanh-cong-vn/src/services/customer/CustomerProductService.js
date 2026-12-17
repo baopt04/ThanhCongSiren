@@ -29,34 +29,22 @@ export const detailProductForId = async (id, { force = false } = {}) => {
             return cached.data;
         }
     }
-    try {
-        const response = await apiClient.get(`${API_ENDPOINT}/detail/${id}`);
-        _productDetailCache.set(id, { data: response.data, time: now });
-        return response.data;
-    } catch (error) {
-        throw error;
-    }
+    const response = await apiClient.get(`${API_ENDPOINT}/detail/${id}`);
+    _productDetailCache.set(id, { data: response.data, time: now });
+    return response.data;
 };
 
 export const searchProducts = async (keyword, signal = null) => {
-    try {
-        const response = await apiClient.get(`${API_ENDPOINT}/search`, {
-            params: { keyword },
-            signal: signal || undefined,
-        });
-        return response.data;
-    } catch (error) {
-        throw error;
-    }
+    const response = await apiClient.get(`${API_ENDPOINT}/search`, {
+        params: { keyword },
+        signal: signal || undefined,
+    });
+    return response.data;
 };
 
 export const searchCategoryBySlug = async (slug) => {
-    try {
-        const response = await apiClient.get(`${API_ENDPOINT}/category/${slug}`);
-        return response.data;
-    } catch (error) {
-        throw error;
-    }
+    const response = await apiClient.get(`${API_ENDPOINT}/category/${slug}`);
+    return response.data;
 };
 
 export const categorySections = async ({ force = false } = {}) => {
@@ -64,23 +52,51 @@ export const categorySections = async ({ force = false } = {}) => {
     if (!force && _categorySectionsCache && (now - _categorySectionsTime) < CACHE_TTL) {
         return _categorySectionsCache;
     }
-    try {
-        const response = await apiClient.get(`${API_ENDPOINT}/home/category-sections`);
-        _categorySectionsCache = response.data;
-        _categorySectionsTime = now;
-        return response.data;
-    } catch (error) {
-        throw error;
-    }
+    const response = await apiClient.get(`${API_ENDPOINT}/home/category-sections`);
+    _categorySectionsCache = response.data;
+    _categorySectionsTime = now;
+    return response.data;
 };
 
-export const notificationTelegramQuote = async (data) => {
-    try {
-        const response = await apiClient.post(`${API_ENDPOINT}/quote`, data);
-        return response.data;
-    } catch (error) {
-        throw error;
+export function normalizeVietnamPhone(rawPhone) {
+    if (!rawPhone) return "";
+    let cleaned = String(rawPhone).trim().replace(/[\s.()-]/g, "");
+    if (cleaned.startsWith("+84")) {
+        cleaned = "0" + cleaned.slice(3);
+    } else if (cleaned.startsWith("84") && cleaned.length >= 10) {
+        cleaned = "0" + cleaned.slice(2);
     }
+    return cleaned;
+}
+
+export const notificationTelegramQuote = async (data = {}) => {
+    const rawName = String(data.name || data.fullName || "").trim();
+    const normalizedPhone = normalizeVietnamPhone(
+        data.numberPhone || data.phone || data.phoneNumber || ""
+    );
+    const project = String(data.project || data.subject || "Yêu cầu báo giá").trim();
+    const note = String(data.note || data.message || "").trim();
+
+    if (!normalizedPhone) {
+        throw new Error("Vui lòng nhập số điện thoại liên hệ.");
+    }
+
+    const payload = {
+        name: rawName || "Khách hàng yêu cầu báo giá",
+        numberPhone: normalizedPhone,
+        project,
+        note: note || `Số điện thoại liên hệ: ${normalizedPhone}`,
+    };
+
+    const response = await apiClient.post(`${API_ENDPOINT}/quote`, payload, {
+        skipAuth: true,
+    });
+
+    if (response.data && response.data.success === false) {
+        throw new Error(response.data.message || "Không thể gửi yêu cầu báo giá.");
+    }
+
+    return response.data;
 };
 
 export const getByProductForCategeroy = async (idCategory, params = {}, { force = false } = {}) => {

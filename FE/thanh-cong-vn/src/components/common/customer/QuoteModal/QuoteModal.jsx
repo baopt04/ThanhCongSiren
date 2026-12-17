@@ -8,7 +8,10 @@ import {
   SafetyCertificateOutlined,
   ExclamationCircleOutlined,
 } from "@ant-design/icons";
-import { notificationTelegramQuote } from "../../../../services/customer/CustomerProductService";
+import {
+  notificationTelegramQuote,
+  normalizeVietnamPhone,
+} from "../../../../services/customer/CustomerProductService";
 import { getCustomerUser } from "../../../../utils/auth";
 import { optimizeCloudinary } from "../../../../utils/cloudinary";
 import defaultQuoteImg from "../../../../assets/images/projects/sapa-thuy-dien-360.webp";
@@ -41,8 +44,9 @@ export function QuoteModal({ isOpen, onClose, product, quantity = 1 }) {
   useEffect(() => {
     if (isOpen) {
       const customer = getCustomerUser();
+      const prodCode = product?.code || product?.sku;
       const productInfo = product?.name
-        ? `Báo giá sản phẩm: ${product.name}${product.code ? ` (Mã: ${product.code})` : ""} - Số lượng: ${quantity || 1}`
+        ? `Báo giá sản phẩm: ${product.name}${prodCode ? ` (Mã: ${prodCode})` : ""} - Số lượng: ${quantity || 1}`
         : "";
 
       setFormData({
@@ -70,8 +74,8 @@ export function QuoteModal({ isOpen, onClose, product, quantity = 1 }) {
     }
 
     // Validate Số điện thoại VN
-    const cleanPhone = formData.numberPhone.replace(/[\s.-]/g, "");
-    const phoneRegex = /^(0|\+84)[1-9][0-9]{8,9}$/;
+    const cleanPhone = normalizeVietnamPhone(formData.numberPhone);
+    const phoneRegex = /^0[1-9][0-9]{8,9}$/;
     if (!cleanPhone) {
       newErrors.numberPhone = "Vui lòng nhập số điện thoại hoặc Zalo liên hệ.";
     } else if (!phoneRegex.test(cleanPhone)) {
@@ -100,7 +104,7 @@ export function QuoteModal({ isOpen, onClose, product, quantity = 1 }) {
     }
 
     const finalProject = selectedProject === "custom" ? customProject.trim() : selectedProject;
-    const cleanPhone = formData.numberPhone.replace(/[\s.-]/g, "");
+    const cleanPhone = normalizeVietnamPhone(formData.numberPhone);
 
     const payload = {
       name: formData.name.trim(),
@@ -113,56 +117,31 @@ export function QuoteModal({ isOpen, onClose, product, quantity = 1 }) {
       title: "Xác nhận gửi yêu cầu báo giá dự án",
       icon: <ExclamationCircleOutlined style={{ color: "#b91c1c" }} />,
       centered: true,
-      okText: "Xác nhận gửi ngay",
-      cancelText: "Kiểm tra lại",
+      okText: "Gửi ngay",
+      cancelText: "Thoát",
       okButtonProps: {
         style: { background: "#b91c1c", borderColor: "#b91c1c" },
       },
       content: (
         <div style={{ marginTop: 8, fontSize: 13, lineHeight: 1.8 }}>
           <p style={{ marginBottom: 10, color: "#475569" }}>
-            Quý khách vui lòng xác nhận thông tin gửi đến bộ phận kinh doanh & kỹ thuật:
+            Quý khách vui lòng xác nhận trước thông tin gửi đến bộ phận kinh doanh
           </p>
-          <div
-            style={{
-              background: "#f8fafc",
-              padding: "12px 16px",
-              borderRadius: 8,
-              border: "1px solid #e2e8f0",
-            }}
-          >
-            <div>
-              <strong style={{ color: "#334155" }}>👤 Họ tên / Đơn vị:</strong>{" "}
-              <span style={{ color: "#0f172a", fontWeight: 600 }}>{payload.name}</span>
-            </div>
-            <div>
-              <strong style={{ color: "#334155" }}>📞 SĐT / Zalo:</strong>{" "}
-              <span style={{ color: "#0f172a", fontWeight: 600 }}>{payload.numberPhone}</span>
-            </div>
-            <div>
-              <strong style={{ color: "#334155" }}>🏗️ Loại công trình:</strong>{" "}
-              <span style={{ color: "#b91c1c", fontWeight: 600 }}>{payload.project}</span>
-            </div>
-            {payload.note && (
-              <div>
-                <strong style={{ color: "#334155" }}>📝 Yêu cầu báo giá:</strong>{" "}
-                <span style={{ color: "#475569" }}>{payload.note}</span>
-              </div>
-            )}
-          </div>
+
         </div>
       ),
       async onOk() {
         setLoading(true);
         try {
           await notificationTelegramQuote(payload);
-          message.success("Đã gửi yêu cầu báo giá thành công! Kỹ thuật viên sẽ liên hệ Quý khách.");
+          message.success("Đã gửi yêu cầu báo giá thành công! Nhân viên sẽ liên hệ tới quý khách sớm nhật.  ");
           setSubmitted(true);
         } catch (err) {
           console.error("Lỗi gửi báo giá:", err);
           message.error(
             err.response?.data?.message ||
-              "Không thể gửi yêu cầu báo giá lúc này. Quý khách vui lòng thử lại hoặc gọi Hotline 0865.130.088!"
+            err.message ||
+            "Không thể gửi yêu cầu báo giá lúc này. Quý khách vui lòng thử lại hoặc gọi Hotline 0865.130.088!"
           );
         } finally {
           setLoading(false);
@@ -173,8 +152,9 @@ export function QuoteModal({ isOpen, onClose, product, quantity = 1 }) {
 
   const handleReset = () => {
     setSubmitted(false);
+    const prodCode = product?.code || product?.sku;
     const productInfo = product?.name
-      ? `Báo giá sản phẩm: ${product.name}${product.code ? ` (Mã: ${product.code})` : ""} - Số lượng: ${quantity || 1}`
+      ? `Báo giá sản phẩm: ${product.name}${prodCode ? ` (Mã: ${prodCode})` : ""} - Số lượng: ${quantity || 1}`
       : "";
     setFormData((prev) => ({ ...prev, note: productInfo }));
   };
@@ -184,6 +164,7 @@ export function QuoteModal({ isOpen, onClose, product, quantity = 1 }) {
     product?.images?.find((img) => img.isPrimary === 1 || img.isPrimary === true)?.imageUrl ||
     product?.images?.[0]?.imageUrl ||
     product?.image?.[0]?.imageUrl ||
+    product?.thumbnailUrl ||
     defaultQuoteImg;
 
   return (
@@ -199,11 +180,11 @@ export function QuoteModal({ isOpen, onClose, product, quantity = 1 }) {
       {/* Header */}
       <div className="tc-qm-header">
         <div className="tc-qm-tag">
-          <SafetyCertificateOutlined /> BÁO GIÁ DỰ ÁN TRỰC TIẾP
+          BÁO GIÁ DỰ ÁN TRỰC TIẾP
         </div>
         <h3 className="tc-qm-title">NHẬN BÁO GIÁ DỰ ÁN NHANH</h3>
         <p className="tc-qm-subtitle">
-          Cung cấp hồ sơ CO/CQ gốc, bản vẽ đấu nối và chính sách chiết khấu tốt nhất từ Thành Công Việt Nam
+          Cung cấp hồ sơ CO/CQ gốc, chính sách chiết khấu tốt nhất từ Thành Công Việt Nam
         </p>
       </div>
 
@@ -217,7 +198,7 @@ export function QuoteModal({ isOpen, onClose, product, quantity = 1 }) {
                 {product.name}
               </h4>
               <div className="tc-qm-product-meta">
-                {product.code && <span>Mã: <strong>{product.code}</strong></span>}
+                {(product.code || product.sku) && <span>Mã: <strong>{product.code || product.sku}</strong></span>}
                 {product.categoryName && <span>Danh mục: {product.categoryName}</span>}
                 <span>Số lượng: <strong>{quantity}</strong></span>
               </div>
@@ -232,7 +213,7 @@ export function QuoteModal({ isOpen, onClose, product, quantity = 1 }) {
             </div>
             <h4>Đã gửi yêu cầu thành công!</h4>
             <p>
-              Chuyên viên kỹ thuật Thành Công Việt Nam sẽ gọi điện tư vấn và gửi báo giá qua Zalo/Email cho Quý khách trong vòng 15 phút.
+              Nhân viên sẽ gọi điện tư vấn và gửi báo giá qua Zalo cho Quý khách trong vòng 15 phút. Hoặc quý khách cần có thể liên hệ: 0865.130.088 để được hỗ trợ nhanh nhất.
             </p>
             <div className="tc-qm-success-actions">
               <button type="button" onClick={onClose} className="tc-qm-btn-close">

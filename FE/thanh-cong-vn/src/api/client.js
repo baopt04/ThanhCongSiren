@@ -89,14 +89,16 @@ export async function callRefreshTokenApi() {
 // ─── Request interceptor: attach Bearer token & proactive refresh ──
 apiClient.interceptors.request.use(
   async (config) => {
-    // Skip auth header for login & refresh-token endpoints
-    const isAuthEndpoint =
+    // Skip auth header for public/auth endpoints (e.g. login, refresh, public quote)
+    const isAuthOrPublicSkip =
+      config.skipAuth === true ||
       config.url?.includes("/auth/login") ||
       config.url?.includes("/auth/register") ||
       config.url?.includes("/auth/refresh-token") ||
-      config.url?.includes("/auth/refresh");
+      config.url?.includes("/auth/refresh") ||
+      config.url?.includes("/customer/product/quote");
 
-    if (isAuthEndpoint) return config;
+    if (isAuthOrPublicSkip) return config;
 
     // 1. Proactive Refresh: Nếu access token đã hết hạn (15 phút) và có refresh token (7 ngày),
     // chủ động làm mới token TRƯỚC KHI request gửi đi

@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Seo } from "../../components/common/Seo";
+import {
+  notificationTelegramQuote,
+  normalizeVietnamPhone,
+} from "../../services/customer/CustomerProductService";
 import "./ContactPage.css";
 
 export function ContactPage() {
@@ -8,30 +12,82 @@ export function ContactPage() {
     name: "",
     phone: "",
     email: "",
-    subject: "Báo giá còi hú",
+    subject: "Còi báo xả lũ thủy điện",
     message: "",
   });
+  const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+    if (errorMsg) setErrorMsg("");
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.name.trim() || !formData.phone.trim()) {
-      alert("Vui lòng điền họ tên và số điện thoại!");
+    setErrorMsg("");
+
+    const trimmedName = formData.name.trim();
+    const cleanPhone = normalizeVietnamPhone(formData.phone);
+    const phoneRegex = /^0[1-9][0-9]{8,9}$/;
+
+    if (!trimmedName || !cleanPhone) {
+      const msg = "Vui lòng điền họ tên và số điện thoại!";
+      setErrorMsg(msg);
+      const { message } = await import("antd");
+      message.warning(msg);
       return;
     }
-    setSubmitted(true);
-    setTimeout(() => setSubmitted(false), 5000);
-    setFormData({
-      name: "",
-      phone: "",
-      email: "",
-      subject: "Báo giá còi hú",
-      message: "",
-    });
+
+    if (!phoneRegex.test(cleanPhone)) {
+      const msg = "Số điện thoại không hợp lệ (VD: 0865130088 hoặc 0904537559)!";
+      setErrorMsg(msg);
+      const { message } = await import("antd");
+      message.warning(msg);
+      return;
+    }
+
+    const noteParts = [];
+    if (formData.email.trim()) {
+      noteParts.push(`Email: ${formData.email.trim()}`);
+    }
+    if (formData.message.trim()) {
+      noteParts.push(formData.message.trim());
+    }
+
+    setLoading(true);
+    try {
+      await notificationTelegramQuote({
+        name: trimmedName,
+        numberPhone: cleanPhone,
+        project: formData.subject || "Yêu cầu tư vấn báo giá (Trang Liên hệ)",
+        note: noteParts.join(" | ") || "Khách gửi yêu cầu từ trang Liên hệ",
+      });
+
+      setSubmitted(true);
+      setFormData({
+        name: "",
+        phone: "",
+        email: "",
+        subject: "Còi báo xả lũ thủy điện",
+        message: "",
+      });
+      const { message } = await import("antd");
+      message.success("Đã gửi yêu cầu thành công! Chúng tôi sẽ liên hệ lại sớm nhất.");
+      setTimeout(() => setSubmitted(false), 6000);
+    } catch (err) {
+      console.error("Lỗi gửi yêu cầu liên hệ:", err);
+      const serverMsg =
+        err?.response?.data?.message ||
+        err?.message ||
+        "Không thể gửi yêu cầu lúc này. Vui lòng thử lại hoặc gọi Hotline 0865.130.088!";
+      setErrorMsg(serverMsg);
+      const { message } = await import("antd");
+      message.error(serverMsg);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -190,6 +246,19 @@ export function ContactPage() {
               </div>
             )}
 
+            {errorMsg && (
+              <div
+                className="contact-success-banner"
+                style={{
+                  background: "#fef2f2",
+                  borderColor: "#fecaca",
+                  color: "#dc2626",
+                }}
+              >
+                <span>{errorMsg}</span>
+              </div>
+            )}
+
             <form onSubmit={handleSubmit} className="contact-clean-form">
               <div className="contact-clean-row">
                 <div className="contact-clean-group">
@@ -263,8 +332,8 @@ export function ContactPage() {
                 />
               </div>
 
-              <button type="submit" className="contact-btn-submit">
-                GỬI YÊU CẦU BÁO GIÁ NGAY
+              <button type="submit" className="contact-btn-submit" disabled={loading}>
+                {loading ? "ĐANG GỬI YÊU CẦU..." : "GỬI YÊU CẦU BÁO GIÁ NGAY"}
               </button>
             </form>
           </div>
