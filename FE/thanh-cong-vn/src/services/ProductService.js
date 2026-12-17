@@ -1,5 +1,4 @@
 import apiClient from "../api/client";
-import { getAllCategories } from "./CategoryService";
 import { compressImageFile, compressImageFiles } from "../utils/imageCompress";
 
 const API_ENDPOINT = "/admin/product";
@@ -29,6 +28,24 @@ export const updateProduct = async (id, productData) => {
         return response.data;
     } catch (error) {
         console.error("Error updating product:", error);
+        throw error;
+    }
+};
+export const deleteProduct = async (id) => {
+    try {
+        const response = await apiClient.delete(`${API_ENDPOINT}/delete/${id}`);
+        return response.data;
+    } catch (error) {
+        if (error.response?.status === 404 || error.response?.status === 405) {
+            try {
+                const fallback = await apiClient.delete(`/products/${id}`);
+                return fallback.data;
+            } catch {
+                const legacy = await apiClient.delete(`/product/delete/${id}`);
+                return legacy.data;
+            }
+        }
+        console.error("Error deleting product:", error);
         throw error;
     }
 };

@@ -36,23 +36,31 @@ import {
   InfoCircleOutlined,
   AppstoreOutlined,
 } from "@ant-design/icons";
-import { getAllProducts, getProductImages } from "../../services/ProductService";
-import { getAllCategories } from "../../services/CategoryService";
 import {
-  getProductCategories,
-  addProductCategories,
   updateProductCategories,
   deleteProductCategories,
 } from "../../services/ProductCategoryService";
+import { queryClient } from "../../config/queryClient";
+import {
+  adminQueryKeys,
+  useAdminProductsAllQuery,
+  useAdminCategoriesQuery,
+  fetchCachedProductCategories,
+  getCachedProductCategoriesSync,
+} from "../../hooks/queries/adminQueries";
 import "./ProductCategoriesPage.css";
 
 const { Text } = Typography;
 
 export function ProductCategoriesPage() {
-  const [products, setProducts] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [productCategoriesMap, setProductCategoriesMap] = useState({});
-  const [loading, setLoading] = useState(false);
+  const prodQ = useAdminProductsAllQuery();
+  const catQ = useAdminCategoriesQuery();
+  const products = useMemo(() => prodQ.data || [], [prodQ.data]);
+  const categories = useMemo(() => catQ.data || [], [catQ.data]);
+  const loading = prodQ.isLoading || catQ.isLoading;
+  const refreshing = prodQ.isFetching || catQ.isFetching;
+
+  const [catOverrides, setCatOverrides] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -75,90 +83,102 @@ export function ProductCategoriesPage() {
     pageSize: 10,
   });
 
-  // Thumbnail cache
-  const [thumbnailMap, setThumbnailMap] = useState({});
+  const { current: currentPage, pageSize: currentSize } = tablePagination;
 
-  // ─── Fetch Categories for a single product ───
+  // Derive productCategoriesMap cleanly from React Query cache + reactive updates
+  const productCategoriesMap = useMemo(() => {
+    const map = {};
+    products.forEach((p) => {
+      if (catOverrides[p.id]) {
+        map[p.id] = catOverrides[p.id];
+      } else {
+        const cached = getCachedProductCategoriesSync(p.id);
+        if (Array.isArray(cached)) {
+          map[p.id] = cached;
+        }
+      }
+    });
+    return map;
+  }, [products, catOverrides]);
+
+  // ─── Fetch Categories for a single product (cached in React Query) ───
   const fetchCategoriesForProduct = useCallback(async (productId) => {
     try {
-      const res = await getProductCategories(productId);
-      const list = Array.isArray(res) ? res : res?.data || [];
-      setProductCategoriesMap((prev) => ({
-        ...prev,
-        [productId]: list,
-      }));
+      const list = await fetchCachedProductCategories(productId);
+      setCatOverrides((prev) => ({ ...prev, [productId]: list }));
       return list;
     } catch {
-      setProductCategoriesMap((prev) => ({
-        ...prev,
-        [productId]: prev[productId] || [],
-      }));
       return [];
     }
   }, []);
 
-  // ─── Fetch Base Products & Categories ───
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const [resProd, resCat] = await Promise.all([
-        getAllProducts({ page: 0, size: 1000 }),
-        getAllCategories({ size: 1000 }),
-      ]);
-
-      const prodList = Array.isArray(resProd) ? resProd : resProd?.data || [];
-      const catList = Array.isArray(resCat) ? resCat : resCat?.data || [];
-
-      setProducts(prodList);
-      setCategories(catList);
-
-      // Pre-load product categories for products in batches of 15
-      const initialMap = {};
-      const batchSize = 15;
-      const initialBatch = prodList.slice(0, batchSize);
-
-      await Promise.all(
-        initialBatch.map(async (p) => {
-          try {
-            const res = await getProductCategories(p.id);
-            initialMap[p.id] = Array.isArray(res) ? res : res?.data || [];
-          } catch {
-            initialMap[p.id] = [];
-          }
-        })
-      );
-      setProductCategoriesMap((prev) => ({ ...prev, ...initialMap }));
-
-      // Fetch remaining products' categories asynchronously in background
-      if (prodList.length > batchSize) {
-        const remaining = prodList.slice(batchSize);
-        setTimeout(async () => {
-          const restMap = {};
-          await Promise.all(
-            remaining.map(async (p) => {
-              try {
-                const res = await getProductCategories(p.id);
-                restMap[p.id] = Array.isArray(res) ? res : res?.data || [];
-              } catch {
-                restMap[p.id] = [];
-              }
-            })
-          );
-          setProductCategoriesMap((prev) => ({ ...prev, ...restMap }));
-        }, 100);
-      }
-    } catch (err) {
-      message.error(err.response?.data?.message || "Lỗi tải dữ liệu sản phẩm và danh mục");
-      setProducts([]);
-      setCategories([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  // Load ONLY current visible page rows first (never fire 70 calls at once!)
   useEffect(() => {
-    fetchData();
-  }, []);
+    if (products.length === 0) return;
+    const start = (currentPage - 1) * currentSize;
+    const visible = products.slice(start, start + currentSize);
+    const missing = visible.filter((p) => !getCachedProductCategoriesSync(p.id));
+    if (missing.length === 0) return;
+
+    let alive = true;
+    Promise.allSettled(
+      missing.map(async (p) => [p.id, await fetchCachedProductCategories(p.id)])
+    ).then((results) => {
+      if (!alive) return;
+      const patch = {};
+      results.forEach((r) => {
+        if (r.status === "fulfilled" && Array.isArray(r.value?.[1])) {
+          patch[r.value[0]] = r.value[1];
+        }
+      });
+      if (Object.keys(patch).length > 0) {
+        setCatOverrides((prev) => ({ ...prev, ...patch }));
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, [products, currentPage, currentSize]);
+
+  // Hydrate remaining products in gentle batches of 6 ONLY when filtering by assigned category/status
+  useEffect(() => {
+    if (products.length === 0) return;
+    if (!filterCategory && filterStatus === "all") return;
+
+    const missing = products.filter((p) => !getCachedProductCategoriesSync(p.id));
+    if (missing.length === 0) return;
+
+    let cancelled = false;
+    (async () => {
+      for (let i = 0; i < missing.length; i += 6) {
+        if (cancelled) break;
+        const batch = missing.slice(i, i + 6);
+        const results = await Promise.allSettled(
+          batch.map(async (p) => [p.id, await fetchCachedProductCategories(p.id)])
+        );
+        if (!cancelled) {
+          const patch = {};
+          results.forEach((r) => {
+            if (r.status === "fulfilled" && Array.isArray(r.value?.[1])) {
+              patch[r.value[0]] = r.value[1];
+            }
+          });
+          if (Object.keys(patch).length > 0) {
+            setCatOverrides((prev) => ({ ...prev, ...patch }));
+          }
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [products, filterCategory, filterStatus]);
+
+  const fetchData = async () => {
+    await Promise.all([prodQ.refetch(), catQ.refetch()]);
+    setCatOverrides({});
+  };
 
   // ─── Map Category ID to Category Object ───
   const categoryLookup = useMemo(() => {
@@ -224,13 +244,21 @@ export function ProductCategoriesPage() {
     };
   }, [products, productCategoriesMap, categories]);
 
-  // ─── Open Modal for Product ───
+  // ─── Open Modal for Product (instant from cache if available) ───
   const handleOpenEditModal = async (product) => {
     setSelectedProduct(product);
     form.resetFields();
-    setModalOpen(true);
+    const cached = getCachedProductCategoriesSync(product.id);
+    if (Array.isArray(cached)) {
+      form.setFieldsValue({
+        productId: product.id,
+        categoryIds: cached.map((c) => c.id),
+      });
+      setModalOpen(true);
+      return;
+    }
 
-    // Fetch fresh assigned categories for this product
+    setModalOpen(true);
     setSubmitting(true);
     try {
       const assigned = await fetchCategoriesForProduct(product.id);
@@ -284,7 +312,7 @@ export function ProductCategoriesPage() {
       // Backend API: updateProductCategories(prodId, { categoryIds: catIds })
       await updateProductCategories(prodId, { categoryIds: catIds });
 
-      // Update local state map immediately
+      // Update React Query cache immediately
       const newAssignedList = catIds
         .map((id) => {
           const found = categoryLookup.get(id);
@@ -292,10 +320,9 @@ export function ProductCategoriesPage() {
         })
         .filter(Boolean);
 
-      setProductCategoriesMap((prev) => ({
-        ...prev,
-        [prodId]: newAssignedList,
-      }));
+      queryClient.setQueryData(adminQueryKeys.productCategories(prodId), newAssignedList);
+      setCatOverrides((prev) => ({ ...prev, [prodId]: newAssignedList }));
+      queryClient.invalidateQueries({ queryKey: ["customer"], refetchType: "none" });
 
       message.success("Cập nhật danh mục cho sản phẩm thành công!");
       setModalOpen(false);
@@ -311,28 +338,41 @@ export function ProductCategoriesPage() {
 
   // ─── Quick Delete a single Category from Product ───
   const handleDeleteCategory = async (productId, categoryId) => {
+    const key = adminQueryKeys.productCategories(productId);
+    const previous = queryClient.getQueryData(key);
+    const nextList = Array.isArray(previous)
+      ? previous.filter((c) => c.id !== categoryId)
+      : (productCategoriesMap[productId] || []).filter((c) => c.id !== categoryId);
+    queryClient.setQueryData(key, nextList);
+    setCatOverrides((prev) => ({ ...prev, [productId]: nextList }));
+    if (detailProduct?.id === productId) {
+      setDetailCategories((prev) => prev.filter((c) => c.id !== categoryId));
+    }
+
     try {
       await deleteProductCategories(productId, categoryId);
       message.success("Đã xóa danh mục khỏi sản phẩm");
-
-      // Update local state immediately
-      setProductCategoriesMap((prev) => ({
-        ...prev,
-        [productId]: (prev[productId] || []).filter((c) => c.id !== categoryId),
-      }));
-
-      // If drawer is open, update drawer too
-      if (detailProduct?.id === productId) {
-        setDetailCategories((prev) => prev.filter((c) => c.id !== categoryId));
-      }
+      queryClient.invalidateQueries({ queryKey: ["customer"], refetchType: "none" });
     } catch (err) {
+      if (previous) {
+        queryClient.setQueryData(key, previous);
+        setCatOverrides((prev) => ({ ...prev, [productId]: previous }));
+      }
       message.error(err.response?.data?.message || "Lỗi khi xóa danh mục khỏi sản phẩm");
     }
   };
 
-  // ─── View Product Details Drawer ───
+  // ─── View Product Details Drawer (instant from cache if available) ───
   const handleViewDetail = async (product) => {
     setDetailProduct(product);
+    const cached = getCachedProductCategoriesSync(product.id);
+    if (Array.isArray(cached)) {
+      setDetailCategories(cached);
+      setDetailDrawerOpen(true);
+      setDetailLoading(false);
+      return;
+    }
+
     setDetailDrawerOpen(true);
     setDetailLoading(true);
     try {
@@ -560,7 +600,7 @@ export function ProductCategoriesPage() {
         </div>
 
         <Space>
-          <Button icon={<ReloadOutlined />} onClick={fetchData} loading={loading}>
+          <Button icon={<ReloadOutlined />} onClick={fetchData} loading={refreshing}>
             Tải lại
           </Button>
           <Button

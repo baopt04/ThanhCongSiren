@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   Table,
   Button,
@@ -16,6 +16,7 @@ import {
   Alert,
   Popconfirm,
   Badge,
+  Spin,
 } from "antd";
 import {
   SearchOutlined,
@@ -40,11 +41,12 @@ import {
   CreditCardOutlined,
 } from "@ant-design/icons";
 import {
-  getAllBills,
   detailBill,
   changeBillStatus,
   changeBillPayment,
 } from "../../services/BillService";
+import { queryClient } from "../../config/queryClient";
+import { adminQueryKeys, useAdminBillsQuery } from "../../hooks/queries/adminQueries";
 import "./BillsPage.css";
 
 // ─── Status Mapping & Styling ───
@@ -175,18 +177,64 @@ const formatDate = (dateString) => {
 
 
 export function BillsPage() {
-  const [bills, setBills] = useState([]);
-  const [loading, setLoading] = useState(false);
   const [pagination, setPagination] = useState({
     page: 1,
     size: 10,
-    total: 0,
   });
 
   // Filters
   const [selectedStatusTab, setSelectedStatusTab] = useState("ALL");
   const [paymentStatusFilter, setPaymentStatusFilter] = useState(null);
   const [searchKeyword, setSearchKeyword] = useState("");
+  const [debouncedKeyword, setDebouncedKeyword] = useState("");
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDebouncedKeyword(searchKeyword.trim());
+    }, 350);
+    return () => clearTimeout(t);
+  }, [searchKeyword]);
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setPagination((prev) => (prev.page === 1 ? prev : { ...prev, page: 1 }));
+  }, [selectedStatusTab, paymentStatusFilter, debouncedKeyword]);
+
+  const queryParams = useMemo(() => {
+    const params = {
+      page: pagination.page - 1,
+      size: pagination.size,
+      sort: "createdAt,desc",
+    };
+    if (selectedStatusTab && selectedStatusTab !== "ALL") {
+      params.status = selectedStatusTab;
+    }
+    if (paymentStatusFilter) {
+      params.paymentStatus = paymentStatusFilter;
+    }
+    if (debouncedKeyword) {
+      params.keyword = debouncedKeyword;
+    }
+    return params;
+  }, [pagination.page, pagination.size, selectedStatusTab, paymentStatusFilter, debouncedKeyword]);
+
+  const billsQ = useAdminBillsQuery(queryParams);
+  const bills = useMemo(() => billsQ.data?.data || [], [billsQ.data]);
+  const totalBills = billsQ.data?.pagination?.totalElements ?? bills.length;
+  const loading = billsQ.isLoading;
+  const refreshing = billsQ.isFetching;
+
+  const fetchBills = () => billsQ.refetch();
+
+  const patchBillInCaches = (billId, patch) => {
+    queryClient.setQueriesData({ queryKey: adminQueryKeys.billsRoot }, (old) => {
+      if (!old?.data || !Array.isArray(old.data)) return old;
+      return {
+        ...old,
+        data: old.data.map((b) => (b.id === billId ? { ...b, ...patch } : b)),
+      };
+    });
+  };
 
   // Detail Modal State
   const [detailModalOpen, setDetailModalOpen] = useState(false);
@@ -208,54 +256,6 @@ export function BillsPage() {
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [pendingPaymentStatus, setPendingPaymentStatus] = useState(null);
   const [paymentUpdating, setPaymentUpdating] = useState(false);
-
-  // ─── Fetch Bills List ───
-  const fetchBills = useCallback(
-    async (currentPage = 1, pageSize = 10) => {
-      setLoading(true);
-      try {
-        const params = {
-          page: currentPage - 1, // Spring Boot is 0-indexed
-          size: pageSize,
-          sort: "createdAt,desc",
-        };
-
-        if (selectedStatusTab && selectedStatusTab !== "ALL") {
-          params.status = selectedStatusTab;
-        }
-        if (paymentStatusFilter) {
-          params.paymentStatus = paymentStatusFilter;
-        }
-        if (searchKeyword && searchKeyword.trim()) {
-          params.keyword = searchKeyword.trim();
-        }
-
-        const res = await getAllBills(params);
-        if (res && res.data && Array.isArray(res.data)) {
-          setBills(res.data);
-          setPagination({
-            page: currentPage,
-            size: pageSize,
-            total: res.pagination?.totalElements ?? res.data.length,
-          });
-        } else {
-          setBills([]);
-          setPagination({ page: 1, size: pageSize, total: 0 });
-        }
-      } catch (err) {
-        console.warn("Backend error fetching bills:", err);
-        setBills([]);
-        setPagination({ page: 1, size: pageSize, total: 0 });
-      } finally {
-        setLoading(false);
-      }
-    },
-    [selectedStatusTab, paymentStatusFilter, searchKeyword]
-  );
-
-  useEffect(() => {
-    fetchBills(pagination.page, pagination.size);
-  }, [fetchBills]);
 
   const displayBills = bills;
 
@@ -313,14 +313,14 @@ export function BillsPage() {
         status: pendingStatusTarget,
         note: statusNote || undefined,
       });
-      if (res?.data) {
-        setCurrentBillDetail(res.data);
-      }
+      const patch = res?.data || { billStatus: pendingStatusTarget };
+      setCurrentBillDetail((prev) => (prev ? { ...prev, ...patch } : prev));
+      patchBillInCaches(currentBillDetail.id, patch);
       message.success(
         `Đã chuyển trạng thái sang: ${BILL_STATUS_CONFIG[pendingStatusTarget]?.label}`
       );
-      fetchBills(pagination.page, pagination.size);
       setStatusModalOpen(false);
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.billsRoot });
     } catch (err) {
       console.error("Lỗi khi chuyển trạng thái:", err);
       message.error(err.response?.data?.message || "Lỗi khi cập nhật trạng thái đơn hàng");
@@ -344,12 +344,12 @@ export function BillsPage() {
         status: "CANCELLED",
         note: cancelReason || "Hủy đơn hàng bởi Quản trị viên",
       });
-      if (res?.data) {
-        setCurrentBillDetail(res.data);
-      }
+      const patch = res?.data || { billStatus: "CANCELLED" };
+      setCurrentBillDetail((prev) => (prev ? { ...prev, ...patch } : prev));
+      patchBillInCaches(currentBillDetail.id, patch);
       message.success("Đã hủy đơn hàng thành công và tự động hoàn trả tồn kho!");
-      fetchBills(pagination.page, pagination.size);
       setCancelModalOpen(false);
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.billsRoot });
     } catch (err) {
       console.error("Lỗi khi hủy đơn hàng:", err);
       message.error(err.response?.data?.message || "Lỗi khi thực hiện hủy đơn hàng");
@@ -370,14 +370,14 @@ export function BillsPage() {
 
     try {
       const res = await changeBillPayment(currentBillDetail.id, pendingPaymentStatus);
-      if (res?.data) {
-        setCurrentBillDetail(res.data);
-      }
+      const patch = res?.data || { paymentStatus: pendingPaymentStatus };
+      setCurrentBillDetail((prev) => (prev ? { ...prev, ...patch } : prev));
+      patchBillInCaches(currentBillDetail.id, patch);
       message.success(
         `Cập nhật thanh toán thành: ${PAYMENT_STATUS_CONFIG[pendingPaymentStatus]?.label}`
       );
-      fetchBills(pagination.page, pagination.size);
       setPaymentModalOpen(false);
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.billsRoot });
     } catch (err) {
       console.error("Lỗi khi cập nhật thanh toán:", err);
       message.error(err.response?.data?.message || "Lỗi khi cập nhật trạng thái thanh toán");
@@ -610,8 +610,8 @@ export function BillsPage() {
         <Space>
           <Button
             icon={<ReloadOutlined />}
-            onClick={() => fetchBills(pagination.page, pagination.size)}
-            loading={loading}
+            onClick={fetchBills}
+            loading={refreshing}
           >
             Tải lại
           </Button>
@@ -743,8 +743,8 @@ export function BillsPage() {
 
             <Button
               icon={<ReloadOutlined />}
-              onClick={() => fetchBills(pagination.page, pagination.size)}
-              loading={loading}
+              onClick={fetchBills}
+              loading={refreshing}
             >
               Làm mới
             </Button>
@@ -772,7 +772,7 @@ export function BillsPage() {
           dataSource={displayBills}
           columns={columns}
           rowKey="id"
-          loading={loading}
+          loading={loading || (billsQ.isPlaceholderData && billsQ.isFetching)}
           scroll={{ x: 1300 }}
           onRow={(record) => ({
             onClick: () => handleViewDetail(record),
@@ -784,14 +784,13 @@ export function BillsPage() {
           pagination={{
             current: pagination.page,
             pageSize: pagination.size,
-            total: pagination.total,
+            total: totalBills,
             showSizeChanger: true,
             pageSizeOptions: ["10", "20", "50"],
             showTotal: (total, range) =>
               `${range[0]}-${range[1]} trong tổng số ${total} đơn hàng`,
             onChange: (p, s) => {
-              setPagination((prev) => ({ ...prev, page: p, size: s }));
-              fetchBills(p, s);
+              setPagination({ page: s !== pagination.size ? 1 : p, size: s });
             },
           }}
           locale={{
@@ -947,7 +946,8 @@ export function BillsPage() {
         }
       >
         {currentBillDetail && (
-          <div>
+          <Spin spinning={detailLoading}>
+            <div>
             {/* ── Quy trình trạng thái (Stepper) ── */}
             <div className="detail-steps-card">
               {currentBillDetail.billStatus === "CANCELLED" ? (
@@ -1394,6 +1394,7 @@ export function BillsPage() {
               </div>
             )}
           </div>
+          </Spin>
         )}
       </Modal>
 

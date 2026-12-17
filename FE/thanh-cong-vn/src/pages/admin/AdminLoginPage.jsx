@@ -7,9 +7,13 @@ import {
   EyeInvisibleOutlined,
   ExclamationCircleOutlined,
   ArrowLeftOutlined,
+  LoadingOutlined,
 } from "@ant-design/icons";
+import apiClient from "../../api/client";
 import { login } from "../../services/LoginService";
 import { saveAdminAuth, isAdminAuthenticated } from "../../utils/auth";
+import { prefetchAdminCoreData } from "../../hooks/queries/adminQueries";
+import { preloadAdminShellChunks } from "../../utils/preloadAdminChunks";
 import adminLogo from "../../assets/logo.webp";
 import "./AdminLoginPage.css";
 
@@ -22,12 +26,19 @@ export function AdminLoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [slowHint, setSlowHint] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     if (isAdminAuthenticated()) {
+      prefetchAdminCoreData();
       navigate("/admin", { replace: true });
+      return;
     }
+
+    // Preload AdminLayout + Dashboard chunk & warm up backend server while user types credentials
+    preloadAdminShellChunks();
+    apiClient.get("/customer/categories/tree", { timeout: 8000 }).catch(() => {});
   }, [navigate]);
 
   const handleSubmit = async (e) => {
@@ -44,11 +55,12 @@ export function AdminLoginPage() {
     }
 
     setLoading(true);
+    setSlowHint(false);
+    const slowTimer = setTimeout(() => setSlowHint(true), 2000);
     try {
       // API expects { email, password }
       // Response: { success, data: { accessToken, refreshToken, email, fullName, id, role } }
       const response = await login({ email: email.trim(), password });
-      console.log("[AdminLogin] Phản hồi từ server:", response);
       const authData = response?.data?.accessToken ? response.data : (response?.accessToken ? response : null);
       if (authData?.accessToken) {
         if (!authData.role || authData.role === "ROLE_ADMIN") {
@@ -56,6 +68,8 @@ export function AdminLoginPage() {
         }
         // Save accessToken + user info into admin localStorage
         saveAdminAuth(authData);
+        // Kick off parallel prefetch of dashboard & core admin data immediately before route transition
+        prefetchAdminCoreData();
         // Navigate to admin dashboard or intended route
         const redirectPath = location.state?.from?.pathname || "/admin";
         navigate(redirectPath, { replace: true });
@@ -74,7 +88,9 @@ export function AdminLoginPage() {
       }
       setError(message);
     } finally {
+      clearTimeout(slowTimer);
       setLoading(false);
+      setSlowHint(false);
     }
   };
 
@@ -166,7 +182,14 @@ export function AdminLoginPage() {
             className="admin-login-submit"
             disabled={loading}
           >
-            {loading ? "Đang đăng nhập..." : "Đăng nhập"}
+            {loading ? (
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                <LoadingOutlined />
+                {slowHint ? "Đang kết nối máy chủ, vui lòng chờ..." : "Đang đăng nhập..."}
+              </span>
+            ) : (
+              "Đăng nhập"
+            )}
           </button>
         </form>
 

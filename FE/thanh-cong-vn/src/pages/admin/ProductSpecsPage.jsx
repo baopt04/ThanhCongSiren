@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import {
   Table,
   Button,
@@ -25,12 +25,18 @@ import {
   AppstoreOutlined,
 } from "@ant-design/icons";
 import {
-  getAllProductSpecs,
   createProductSpec,
   updateProductSpec,
   deleteSpecs,
 } from "../../services/ProductSpecs";
-import { getAllProducts } from "../../services/ProductService";
+import { queryClient } from "../../config/queryClient";
+import {
+  adminQueryKeys,
+  useAdminProductSpecsQuery,
+  useAdminProductsAllQuery,
+  removeFromListCache,
+  upsertInListCache,
+} from "../../hooks/queries/adminQueries";
 
 const { Text } = Typography;
 
@@ -49,9 +55,13 @@ const FILTER_STATUS_OPTIONS = [
 ];
 
 export function ProductSpecsPage() {
-  const [data, setData] = useState([]);
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const specsQ = useAdminProductSpecsQuery();
+  const prodsQ = useAdminProductsAllQuery();
+  const data = useMemo(() => specsQ.data || [], [specsQ.data]);
+  const products = useMemo(() => prodsQ.data || [], [prodsQ.data]);
+  const loading = specsQ.isLoading;
+  const refreshing = specsQ.isFetching || prodsQ.isFetching;
+
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form] = Form.useForm();
@@ -60,70 +70,17 @@ export function ProductSpecsPage() {
   const [selectedProductId, setSelectedProductId] = useState(null);
   const [searchKeyword, setSearchKeyword] = useState("");
   const [filterMode, setFilterMode] = useState("has_specs");
-  const [expandedRowKeys, setExpandedRowKeys] = useState([]);
+  const [userExpandedKeys, setUserExpandedKeys] = useState(null);
 
-  const fetchProducts = async () => {
-    try {
-      let res = await getAllProducts({ page: 0, size: 1000 });
-      let list = Array.isArray(res) ? res : res?.data || [];
+  const defaultExpandedKeys = useMemo(
+    () => [...new Set(data.map((s) => s.productId))],
+    [data]
+  );
+  const expandedRowKeys = userExpandedKeys ?? defaultExpandedKeys;
+  const setExpandedRowKeys = setUserExpandedKeys;
 
-      if ((!list || list.length === 0) && res?.pagination?.totalElements > 0) {
-        res = await getAllProducts({ size: 1000 });
-        list = Array.isArray(res) ? res : res?.data || [];
-      }
-
-      if (res?.pagination && res.pagination.totalPages > 1 && list.length < res.pagination.totalElements) {
-        const totalPages = res.pagination.totalPages;
-        const pageSize = res.pagination.size || 10;
-        const startPage = res.pagination.page === 0 ? 1 : 2;
-        const endPage = res.pagination.page === 0 ? totalPages - 1 : totalPages;
-        const promises = [];
-        for (let p = startPage; p <= endPage; p++) {
-          promises.push(getAllProducts({ page: p, size: pageSize }));
-        }
-        const results = await Promise.all(promises);
-        results.forEach((r) => {
-          const pageData = Array.isArray(r) ? r : r?.data || [];
-          list = list.concat(pageData);
-        });
-      }
-
-      setProducts(list);
-    } catch (err) {
-      console.error("Lỗi khi tải danh sách sản phẩm:", err);
-      setProducts([]);
-    }
-  };
-
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const res = await getAllProductSpecs();
-      const sortedData = [...(res || [])].sort((a, b) => {
-        if (a.productId !== b.productId) return a.productId - b.productId;
-        return (a.displayOrder || 0) - (b.displayOrder || 0);
-      });
-      setData(sortedData);
-    } catch (err) {
-      message.error(err.response?.data?.message || "Lỗi tải dữ liệu thông số");
-      setData([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchProducts();
-    fetchData();
-  }, []);
-
-  // Auto-expand products having specs on initial load
-  useEffect(() => {
-    if (data.length > 0) {
-      const productIdsWithSpecs = [...new Set(data.map((s) => s.productId))];
-      setExpandedRowKeys(productIdsWithSpecs);
-    }
-  }, [data]);
+  const fetchProducts = () => prodsQ.refetch();
+  const fetchData = () => specsQ.refetch();
 
   // Group raw specs by product
   const groupedProducts = useMemo(() => {
@@ -221,18 +178,30 @@ export function ProductSpecsPage() {
         displayOrder: Number(values.displayOrder) || 0,
       };
 
+      let savedRecord = null;
       if (editingId) {
-        await updateProductSpec(editingId, payload);
+        const res = await updateProductSpec(editingId, payload);
+        savedRecord = res?.data || res;
         message.success("Cập nhật thông số thành công!");
       } else {
-        await createProductSpec(payload);
+        const res = await createProductSpec(payload);
+        savedRecord = res?.data || res;
         message.success("Thêm thông số mới thành công!");
+      }
+
+      const targetId = editingId || savedRecord?.id;
+      if (targetId) {
+        upsertInListCache(
+          adminQueryKeys.productSpecs,
+          { ...payload, ...(savedRecord && typeof savedRecord === "object" ? savedRecord : {}), id: targetId },
+          { prepend: false }
+        );
       }
 
       setModalOpen(false);
       form.resetFields();
       setEditingId(null);
-      fetchData();
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.productSpecs });
     } catch (err) {
       if (err.errorFields) return;
       message.error(err.response?.data?.message || "Lỗi xử lý thông số");
@@ -294,11 +263,14 @@ export function ProductSpecsPage() {
   };
 
   const handleDelete = async (id) => {
+    const previous = queryClient.getQueryData(adminQueryKeys.productSpecs);
+    removeFromListCache(adminQueryKeys.productSpecs, id);
     try {
       await deleteSpecs(id);
       message.success("Đã xóa thông số");
-      fetchData();
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.productSpecs });
     } catch (err) {
+      if (previous) queryClient.setQueryData(adminQueryKeys.productSpecs, previous);
       message.error(err.response?.data?.message || "Lỗi khi xóa");
     }
   };
@@ -566,7 +538,7 @@ export function ProductSpecsPage() {
               fetchProducts();
               fetchData();
             }}
-            loading={loading}
+            loading={refreshing}
           >
             Tải lại
           </Button>

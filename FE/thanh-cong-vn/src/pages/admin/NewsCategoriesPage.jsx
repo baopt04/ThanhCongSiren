@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import {
   Table,
   Button,
@@ -20,13 +20,18 @@ import {
   ReloadOutlined,
   FolderOpenOutlined,
 } from "@ant-design/icons";
-import apiClient from "../../api/client";
 import {
-  getAllCategoriesNew,
   createCategoryNew,
   deleteCategoryNews,
   updateCategoryNew,
 } from "../../services/CategoryNewService";
+import { queryClient } from "../../config/queryClient";
+import {
+  adminQueryKeys,
+  useAdminNewsCategoriesQuery,
+  removeFromListCache,
+  upsertInListCache,
+} from "../../hooks/queries/adminQueries";
 
 function toSlug(str) {
   if (!str) return "";
@@ -48,9 +53,12 @@ const STATUS_OPTIONS = [
 ];
 
 export function NewsCategoriesPage() {
-  const [data, setData] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const newsCatQ = useAdminNewsCategoriesQuery();
+  const data = useMemo(() => newsCatQ.data || [], [newsCatQ.data]);
+  const loading = newsCatQ.isLoading;
+  const refreshing = newsCatQ.isFetching;
   const [modalOpen, setModalOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form] = Form.useForm();
 
@@ -58,22 +66,7 @@ export function NewsCategoriesPage() {
   const [searchKeyword, setSearchKeyword] = useState("");
   const [filterStatus, setFilterStatus] = useState(null);
 
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const res = await getAllCategoriesNew();
-      setData(res.data || []);
-    } catch (err) {
-      message.error(err.response?.data?.message || "Lỗi tải danh mục tin tức");
-      setData([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchData();
-  }, []);
+  const fetchData = () => newsCatQ.refetch();
 
   const filteredData = useMemo(() => {
     return data.filter((item) => {
@@ -92,6 +85,7 @@ export function NewsCategoriesPage() {
   }, [data, searchKeyword, filterStatus]);
 
   const handleSubmit = async () => {
+    setSubmitting(true);
     try {
       const values = await form.validateFields();
       const payload = {
@@ -101,21 +95,35 @@ export function NewsCategoriesPage() {
         status: values.status,
       };
 
+      let savedRecord = null;
       if (editingId) {
-        await updateCategoryNew(editingId, payload);
+        const res = await updateCategoryNew(editingId, payload);
+        savedRecord = res?.data || res;
         message.success("Cập nhật danh mục tin tức thành công!");
       } else {
-        await createCategoryNew(payload);
+        const res = await createCategoryNew(payload);
+        savedRecord = res?.data || res;
         message.success("Thêm danh mục tin tức mới thành công!");
+      }
+
+      const targetId = editingId || savedRecord?.id;
+      if (targetId) {
+        upsertInListCache(
+          adminQueryKeys.newsCategories,
+          { ...payload, ...(savedRecord && typeof savedRecord === "object" ? savedRecord : {}), id: targetId },
+          { prepend: !editingId }
+        );
       }
 
       setModalOpen(false);
       form.resetFields();
       setEditingId(null);
-      fetchData();
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.newsCategories });
     } catch (err) {
       if (err.errorFields) return;
       message.error(err.response?.data?.message || "Lỗi xử lý danh mục tin tức");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -131,11 +139,14 @@ export function NewsCategoriesPage() {
   };
 
   const handleDelete = async (id) => {
+    const previous = queryClient.getQueryData(adminQueryKeys.newsCategories);
+    removeFromListCache(adminQueryKeys.newsCategories, id);
     try {
       await deleteCategoryNews(id);
       message.success("Đã xóa danh mục tin tức");
-      fetchData();
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.newsCategories });
     } catch (error) {
+      if (previous) queryClient.setQueryData(adminQueryKeys.newsCategories, previous);
       message.error(error.response?.data?.message || "Xóa thất bại!");
     }
   };
@@ -240,7 +251,7 @@ export function NewsCategoriesPage() {
         </div>
 
         <Space>
-          <Button icon={<ReloadOutlined />} onClick={fetchData} loading={loading}>
+          <Button icon={<ReloadOutlined />} onClick={fetchData} loading={refreshing}>
             Tải lại
           </Button>
           <Button
@@ -325,6 +336,7 @@ export function NewsCategoriesPage() {
         }
         open={modalOpen}
         onOk={handleSubmit}
+        confirmLoading={submitting}
         onCancel={() => {
           setModalOpen(false);
           form.resetFields();

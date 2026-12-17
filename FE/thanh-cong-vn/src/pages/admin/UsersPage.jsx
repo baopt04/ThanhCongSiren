@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import {
   Table,
   Button,
@@ -24,11 +24,17 @@ import {
   SafetyCertificateOutlined,
 } from "@ant-design/icons";
 import {
-  getAllUser,
   createUser,
   updateUser,
   deleteUser,
 } from "../../services/UserService";
+import { queryClient } from "../../config/queryClient";
+import {
+  adminQueryKeys,
+  useAdminUsersQuery,
+  removeFromListCache,
+  upsertInListCache,
+} from "../../hooks/queries/adminQueries";
 
 const ROLE_OPTIONS = [
   { value: "ADMIN", label: "Quản trị viên (ADMIN)" },
@@ -36,9 +42,12 @@ const ROLE_OPTIONS = [
 ];
 
 export function UsersPage() {
-  const [data, setData] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const usersQ = useAdminUsersQuery();
+  const data = useMemo(() => usersQ.data || [], [usersQ.data]);
+  const loading = usersQ.isLoading;
+  const refreshing = usersQ.isFetching;
   const [modalOpen, setModalOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form] = Form.useForm();
 
@@ -47,22 +56,7 @@ export function UsersPage() {
   const [filterRole, setFilterRole] = useState(null);
   const [filterStatus, setFilterStatus] = useState(null);
 
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const res = await getAllUser();
-      setData(res.data || []);
-    } catch (err) {
-      message.error(err.response?.data?.message || "Lỗi tải dữ liệu người dùng");
-      setData([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchData();
-  }, []);
+  const fetchData = () => usersQ.refetch();
 
   const filteredData = useMemo(() => {
     return data.filter((item) => {
@@ -86,6 +80,7 @@ export function UsersPage() {
   }, [data, searchKeyword, filterRole, filterStatus]);
 
   const handleSubmit = async () => {
+    setSubmitting(true);
     try {
       const values = await form.validateFields();
       const payload = {
@@ -96,21 +91,43 @@ export function UsersPage() {
       };
       if (values.password) payload.password = values.password;
 
+      let savedRecord = null;
       if (editingId) {
-        await updateUser(editingId, payload);
+        const res = await updateUser(editingId, payload);
+        savedRecord = res?.data || res;
         message.success("Cập nhật thông tin người dùng thành công");
       } else {
-        await createUser(payload);
+        const res = await createUser(payload);
+        savedRecord = res?.data || res;
         message.success("Thêm người dùng mới thành công");
+      }
+
+      const targetId = editingId || savedRecord?.id;
+      if (targetId) {
+        upsertInListCache(
+          adminQueryKeys.users,
+          {
+            name: payload.name,
+            email: payload.email,
+            phone: payload.phone,
+            role: payload.role,
+            status: 1,
+            ...(savedRecord && typeof savedRecord === "object" ? savedRecord : {}),
+            id: targetId,
+          },
+          { prepend: !editingId }
+        );
       }
 
       setModalOpen(false);
       form.resetFields();
       setEditingId(null);
-      fetchData();
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.users });
     } catch (err) {
       if (err.errorFields) return;
       message.error(err.response?.data?.message || "Lỗi xử lý người dùng");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -126,11 +143,14 @@ export function UsersPage() {
   };
 
   const handleDelete = async (id) => {
+    const previous = queryClient.getQueryData(adminQueryKeys.users);
+    removeFromListCache(adminQueryKeys.users, id);
     try {
       await deleteUser(id);
       message.success("Đã xóa tài khoản");
-      fetchData();
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.users });
     } catch (err) {
+      if (previous) queryClient.setQueryData(adminQueryKeys.users, previous);
       message.error(err.response?.data?.message || "Lỗi khi xóa tài khoản");
     }
   };
@@ -266,7 +286,7 @@ export function UsersPage() {
         </div>
 
         <Space>
-          <Button icon={<ReloadOutlined />} onClick={fetchData} loading={loading}>
+          <Button icon={<ReloadOutlined />} onClick={fetchData} loading={refreshing}>
             Tải lại
           </Button>
           <Button
@@ -367,6 +387,7 @@ export function UsersPage() {
         }
         open={modalOpen}
         onOk={handleSubmit}
+        confirmLoading={submitting}
         onCancel={() => {
           setModalOpen(false);
           form.resetFields();

@@ -47,23 +47,32 @@ import {
   InfoCircleOutlined,
   FileTextOutlined,
 } from "@ant-design/icons";
-import apiClient from "../../api/client";
-import { getAllCategories } from "../../services/CategoryService";
-import { getAllBrands } from "../../services/BrandsService";
 import {
-  getAllProducts,
   updateProductStatus,
   createProduct,
   updateProduct,
+  deleteProduct,
   findById,
   uploadProductImages,
-  getProductImages,
   deleteProductImage,
   updateProductFeatured,
   updateImageDescription,
   deleteImageDescription,
 } from "../../services/ProductService";
 import { SpecsForProduct } from "../../services/ProductSpecs";
+import { queryClient } from "../../config/queryClient";
+import {
+  adminQueryKeys,
+  useAdminProductsAllQuery,
+  useAdminCategoriesQuery,
+  useAdminBrandsQuery,
+  fetchCachedProductImages,
+  fetchCachedProductThumbnail,
+  patchListCache,
+  removeFromListCache,
+  upsertInListCache,
+} from "../../hooks/queries/adminQueries";
+import { optimizeCloudinary } from "../../utils/cloudinary";
 const RichTextEditor = lazy(() =>
   import("../../components/admin/RichTextEditor").then((m) => ({ default: m.RichTextEditor }))
 );
@@ -150,16 +159,18 @@ function highlightMatch(text, keyword) {
 
 export function ProductsPage() {
   const navigate = useNavigate();
-  const [data, setData] = useState([]);
-  const [pagination, setPagination] = useState({
-    page: 1,
-    size: 10,
-    total: 0,
-    totalPages: 1,
-  });
-  const [categories, setCategories] = useState([]);
-  const [brands, setBrands] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const prodQ = useAdminProductsAllQuery();
+  const catQ = useAdminCategoriesQuery();
+  const brandQ = useAdminBrandsQuery();
+
+  const allProductsPool = useMemo(() => prodQ.data || [], [prodQ.data]);
+  const categories = useMemo(() => catQ.data || [], [catQ.data]);
+  const brands = useMemo(() => brandQ.data || [], [brandQ.data]);
+  const loading = prodQ.isLoading;
+  const refreshing = prodQ.isFetching;
+
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [submitting, setSubmitting] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -268,125 +279,26 @@ export function ProductsPage() {
   const [filterStatus, setFilterStatus] = useState(null);
   const [filterFeatured, setFilterFeatured] = useState(null);
 
-  // Full product pool for global client-side search & filtering across all products
-  const [allProductsPool, setAllProductsPool] = useState([]);
-  const [poolLoading, setPoolLoading] = useState(false);
-  const [searchPage, setSearchPage] = useState(1);
-  const [searchPageSize, setSearchPageSize] = useState(10);
   const [, setThumbnailTick] = useState(0);
   const thumbnailCacheRef = useRef({});
 
-  const fetchAllProductsPool = async () => {
-    setPoolLoading(true);
-    try {
-      const res = await getAllProducts({ page: 0, size: 1000, sort: "createdAt,desc" });
-      const list = Array.isArray(res) ? res : res?.data ?? [];
-      setAllProductsPool(list);
-      return list;
-    } catch (err) {
-      console.warn("Lỗi tải toàn bộ danh sách sản phẩm:", err);
-      return [];
-    } finally {
-      setPoolLoading(false);
-    }
-  };
+  // Preload RichTextEditor chunk silently on mount so Add/Edit modal opens instantaneously
+  useEffect(() => {
+    import("../../components/admin/RichTextEditor").catch(() => {});
+  }, []);
 
-  const fetchCategories = async () => {
-    try {
-      const res = await getAllCategories();
-      setCategories(res.data ?? []);
-    } catch {
-      setCategories([]);
-    }
-  };
-
-  const fetchBrands = async () => {
-    try {
-      const res = await getAllBrands();
-      setBrands(res.data ?? []);
-    } catch {
-      setBrands([]);
-    }
-  };
-
-  const fetchProductThumbnail = async (productId) => {
-    try {
-      const res = await getProductImages(productId);
-      if (!res || res.length === 0) return null;
-      const primary = res.find((img) => img.isPrimary === 1);
-      return primary ? primary.imageUrl : res[0].imageUrl;
-    } catch {
-      return null;
-    }
-  };
-
-  const fetchData = async (currentPage = pagination.page, pageSize = pagination.size) => {
-    const p = typeof currentPage === "number" ? currentPage : pagination.page || 1;
-    const s = typeof pageSize === "number" ? pageSize : pagination.size || 10;
-
-    setLoading(true);
-    try {
-      // Spring Boot Pageable is 0-indexed: UI page 1 corresponds to backend page 0
-      const backendPage = Math.max(0, p - 1);
-      const params = {
-        page: backendPage,
-        size: s,
-        sort: "createdAt,desc",
-      };
-      const res = await getAllProducts(params);
-      const products = Array.isArray(res) ? res : res?.data ?? [];
-      const dataWithImages = await Promise.all(
-        products.map(async (item) => {
-          if (item.thumbnail || item.thumbnailUrl) {
-            return {
-              ...item,
-              thumbnail: item.thumbnail || item.thumbnailUrl,
-            };
-          }
-          const thumbnail = await fetchProductThumbnail(item.id);
-          return {
-            ...item,
-            thumbnail,
-          };
-        })
-      );
-      setData(dataWithImages);
-
-      if (res?.pagination) {
-        // Backend returns 0-based page in res.pagination.page. Convert to 1-based for UI.
-        const uiPage =
-          typeof res.pagination.page === "number"
-            ? res.pagination.page + 1
-            : p;
-        setPagination({
-          page: uiPage,
-          size: res.pagination.size ?? s,
-          total: res.pagination.totalElements ?? products.length,
-          totalPages:
-            res.pagination.totalPages ??
-            (Math.ceil((res.pagination.totalElements ?? products.length) / s) || 1),
-        });
-      } else {
-        setPagination((prev) => ({
-          ...prev,
-          page: p,
-          size: s,
-          total: products.length,
-          totalPages: Math.ceil(products.length / s) || 1,
-        }));
-      }
-    } catch (err) {
-      message.error(err.response?.data?.message || "Lỗi tải dữ liệu sản phẩm");
-      setData([]);
-    } finally {
-      setLoading(false);
-    }
+  const refreshProducts = () => {
+    prodQ.refetch();
   };
 
   const RemoveImages = async (productImageId) => {
     try {
       await deleteProductImage(productImageId);
       message.success("Đã xóa ảnh thành công");
+      if (editingId) {
+        queryClient.invalidateQueries({ queryKey: adminQueryKeys.productImages(editingId) });
+        delete thumbnailCacheRef.current[editingId];
+      }
     } catch (err) {
       message.error(err.response?.data?.message || "Lỗi xóa ảnh");
     }
@@ -416,16 +328,9 @@ export function ProductsPage() {
     });
   };
 
+  // Reset to page 1 whenever any filter changes
   useEffect(() => {
-    fetchCategories();
-    fetchBrands();
-    fetchData(1, 10);
-    fetchAllProductsPool();
-  }, []);
-
-  // Reset search page to 1 whenever any filter changes
-  useEffect(() => {
-    setSearchPage(1);
+    setPage(1);
   }, [searchKeyword, filterCategory, filterBrand, filterStatus, filterFeatured]);
 
   // Filter states check
@@ -437,17 +342,10 @@ export function ProductsPage() {
     filterFeatured !== null
   );
 
-  // Lazy-load pool if user starts searching before initial background fetch finished
-  useEffect(() => {
-    if (isFiltered && allProductsPool.length === 0 && !poolLoading) {
-      fetchAllProductsPool();
-    }
-  }, [isFiltered, allProductsPool.length, poolLoading]);
-
-  // Filtered dataset across the entire pool
+  // Filtered dataset across all products
   const filteredPool = useMemo(() => {
-    if (!isFiltered) return [];
-    const source = allProductsPool.length > 0 ? allProductsPool : data;
+    if (!isFiltered) return allProductsPool;
+    const source = allProductsPool;
     const cleanKw = searchKeyword ? removeVietnameseTones(searchKeyword.trim()) : "";
     const rawKw = searchKeyword ? searchKeyword.trim().toLowerCase() : "";
 
@@ -504,7 +402,6 @@ export function ProductsPage() {
   }, [
     isFiltered,
     allProductsPool,
-    data,
     searchKeyword,
     filterCategory,
     filterBrand,
@@ -514,16 +411,15 @@ export function ProductsPage() {
     brands,
   ]);
 
-  // Current display data for the table
+  // Current display data for the table (instant 0ms pagination)
   const displayData = useMemo(() => {
-    if (!isFiltered) return data;
-    const start = (searchPage - 1) * searchPageSize;
-    return filteredPool.slice(start, start + searchPageSize);
-  }, [isFiltered, data, filteredPool, searchPage, searchPageSize]);
+    const start = (page - 1) * pageSize;
+    return filteredPool.slice(start, start + pageSize);
+  }, [filteredPool, page, pageSize]);
 
-  // Lazy-load thumbnails for the current display rows in search mode
+  // Non-blocking, React Query cached thumbnails for visible rows only
   useEffect(() => {
-    if (!isFiltered || displayData.length === 0) return;
+    if (displayData.length === 0) return;
     const needThumbnails = displayData.filter(
       (item) => !item.thumbnail && !item.thumbnailUrl && !thumbnailCacheRef.current[item.id]
     );
@@ -532,9 +428,13 @@ export function ProductsPage() {
     let isMounted = true;
     Promise.all(
       needThumbnails.map(async (item) => {
-        const thumb = await fetchProductThumbnail(item.id);
-        if (thumb) {
-          thumbnailCacheRef.current[item.id] = thumb;
+        try {
+          const thumb = await fetchCachedProductThumbnail(item.id);
+          if (thumb) {
+            thumbnailCacheRef.current[item.id] = thumb;
+          }
+        } catch {
+          // ignore thumbnail error
         }
       })
     ).then(() => {
@@ -546,7 +446,7 @@ export function ProductsPage() {
     return () => {
       isMounted = false;
     };
-  }, [isFiltered, displayData]);
+  }, [displayData]);
 
   const handleResetFilters = () => {
     setSearchKeyword("");
@@ -554,40 +454,35 @@ export function ProductsPage() {
     setFilterBrand(null);
     setFilterStatus(null);
     setFilterFeatured(null);
-    setSearchPage(1);
+    setPage(1);
   };
 
-  // Open Product Detail Drawer
+  // Open Product Detail Drawer (uses cached images if already fetched)
   const handleViewDetail = async (record) => {
     setDetailProduct(record);
     setDetailDrawerOpen(true);
+    const cachedImgs = queryClient.getQueryData(adminQueryKeys.productImages(record.id));
+    if (cachedImgs) {
+      setDetailImages(cachedImgs);
+    }
     setDetailLoading(true);
     try {
       const [specsRes, imagesRes] = await Promise.allSettled([
         SpecsForProduct(record.id),
-        getProductImages(record.id),
+        fetchCachedProductImages(record.id),
       ]);
 
-      if (specsRes.status === "fulfilled") {
-        setDetailSpecs(specsRes.value || []);
-      } else {
-        setDetailSpecs([]);
-      }
-
-      if (imagesRes.status === "fulfilled") {
-        setDetailImages(imagesRes.value || []);
-      } else {
-        setDetailImages([]);
-      }
+      setDetailSpecs(specsRes.status === "fulfilled" ? specsRes.value || [] : []);
+      setDetailImages(imagesRes.status === "fulfilled" ? imagesRes.value || [] : []);
     } catch {
       setDetailSpecs([]);
-      setDetailImages([]);
+      if (!cachedImgs) setDetailImages([]);
     } finally {
       setDetailLoading(false);
     }
   };
 
-  // Submit with validation and confirm popup
+  // Submit with instant cache update (no blocking refetch)
   const doSubmit = async () => {
     setSubmitting(true);
     try {
@@ -610,32 +505,57 @@ export function ProductsPage() {
         weight: Number(values.weight) || 0,
       };
 
+      let targetId = editingId;
+      let savedRecord = null;
+
       if (editingId) {
-        await updateProduct(editingId, payload);
-        const files = images
-          .filter((f) => f.originFileObj)
-          .map((f) => f.originFileObj);
+        const res = await updateProduct(editingId, payload);
+        savedRecord = res?.data || res;
+        const files = images.filter((f) => f.originFileObj).map((f) => f.originFileObj);
         if (files.length > 0) {
           await uploadProductImages(editingId, files);
+          queryClient.invalidateQueries({ queryKey: adminQueryKeys.productImages(editingId) });
+          delete thumbnailCacheRef.current[editingId];
         }
         message.success("Cập nhật sản phẩm thành công!");
       } else {
-        const product = await createProduct(payload);
-        if (images.length > 0) {
+        const productRes = await createProduct(payload);
+        savedRecord = productRes?.data || productRes;
+        targetId = savedRecord?.id;
+        if (images.length > 0 && targetId) {
           const files = images.map((f) => f.originFileObj).filter(Boolean);
           if (files.length > 0) {
-            await uploadProductImages(product.id, files);
+            await uploadProductImages(targetId, files);
+            queryClient.invalidateQueries({ queryKey: adminQueryKeys.productImages(targetId) });
           }
         }
+        setPage(1);
         message.success("Thêm sản phẩm mới thành công!");
+      }
+
+      if (targetId) {
+        const catObj = categories.find((c) => c.id === payload.categoryId);
+        const brObj = brands.find((b) => b.id === payload.brandId);
+        upsertInListCache(
+          adminQueryKeys.productsAll,
+          {
+            ...payload,
+            ...(savedRecord && typeof savedRecord === "object" ? savedRecord : {}),
+            id: targetId,
+            categoryName: savedRecord?.categoryName || catObj?.name,
+            brandName: savedRecord?.brandName || brObj?.name,
+          },
+          { prepend: !editingId }
+        );
       }
 
       setModalOpen(false);
       setImages([]);
       form.resetFields();
       setEditingId(null);
-      fetchData(editingId ? pagination.page : 1, pagination.size);
-      fetchAllProductsPool();
+
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.productsAll });
+      queryClient.invalidateQueries({ queryKey: ["customer"], refetchType: "none" });
     } catch (err) {
       if (err.errorFields) return;
       message.error(err.response?.data?.message || "Lỗi lưu thông tin sản phẩm");
@@ -667,18 +587,43 @@ export function ProductsPage() {
   const handleEdit = async (record) => {
     setEditingId(record.id);
     setActiveTab("basic");
+    // Pre-fill existing row fields immediately so user doesn't stare at empty fields
+    form.setFieldsValue({
+      ...record,
+      sku: record.sku ?? "",
+      longDescription: record.longDescription ?? "",
+      salePrice: Number(record.salePrice) || 0,
+      costPrice: Number(record.costPrice) || 0,
+      stockQuantity: Number(record.stockQuantity) || 0,
+      weight: Number(record.weight) || 0,
+    });
+
+    const cachedImgs = queryClient.getQueryData(adminQueryKeys.productImages(record.id));
+    if (Array.isArray(cachedImgs)) {
+      setImages(
+        cachedImgs.map((img, index) => ({
+          uid: img.id || index,
+          name: `ảnh-${index + 1}`,
+          status: "done",
+          url: img.imageUrl,
+        }))
+      );
+      setModalLoading(false);
+    } else {
+      setImages([]);
+      setModalLoading(true);
+    }
     setModalOpen(true);
-    setModalLoading(true);
 
     try {
       const [fullProdRes, imgRes] = await Promise.allSettled([
         findById(record.id),
-        getProductImages(record.id),
+        fetchCachedProductImages(record.id),
       ]);
 
       const full =
         fullProdRes.status === "fulfilled" && fullProdRes.value
-          ? fullProdRes.value
+          ? fullProdRes.value?.data || fullProdRes.value
           : record;
 
       form.setFieldsValue({
@@ -699,39 +644,29 @@ export function ProductsPage() {
           url: img.imageUrl,
         }));
         setImages(fileList);
-      } else {
-        setImages([]);
       }
     } catch {
-      form.setFieldsValue({
-        ...record,
-        sku: record.sku || "",
-        longDescription: record.longDescription || "",
-        salePrice: Number(record.salePrice) || 0,
-        costPrice: Number(record.costPrice) || 0,
-        stockQuantity: Number(record.stockQuantity) || 0,
-        weight: Number(record.weight) || 0,
-      });
-      setImages([]);
+      // Keep pre-filled fields
     } finally {
       setModalLoading(false);
     }
   };
 
   const handleDelete = async (id) => {
+    const previousPool = queryClient.getQueryData(adminQueryKeys.productsAll);
+    removeFromListCache(adminQueryKeys.productsAll, id);
+    if (displayData.length === 1 && page > 1) {
+      setPage(page - 1);
+    }
     try {
-      try {
-        await apiClient.delete(`/products/${id}`);
-      } catch {
-        await apiClient.delete(`/product/delete/${id}`);
-      }
+      await deleteProduct(id);
       message.success("Đã xóa sản phẩm thành công!");
-      const targetPage =
-        data.length === 1 && pagination.page > 1
-          ? pagination.page - 1
-          : pagination.page;
-      fetchData(targetPage, pagination.size);
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.productsAll });
+      queryClient.invalidateQueries({ queryKey: ["customer"], refetchType: "none" });
     } catch (err) {
+      if (previousPool) {
+        queryClient.setQueryData(adminQueryKeys.productsAll, previousPool);
+      }
       message.error(err.response?.data?.message || "Lỗi khi xóa sản phẩm");
     }
   };
@@ -750,11 +685,9 @@ export function ProductsPage() {
       width: 55,
       align: "center",
       render: (_, __, index) => {
-        const basePage = isFiltered ? searchPage : pagination.page;
-        const baseSize = isFiltered ? searchPageSize : pagination.size;
         return (
           <span style={{ color: "#64748b", fontWeight: 500 }}>
-            {(basePage - 1) * baseSize + index + 1}
+            {(page - 1) * pageSize + index + 1}
           </span>
         );
       },
@@ -765,10 +698,16 @@ export function ProductsPage() {
       width: 75,
       align: "center",
       render: (_, record) => {
-        const thumbSrc =
+        const cachedImgs = queryClient.getQueryData(adminQueryKeys.productImages(record.id));
+        const cachedThumb = Array.isArray(cachedImgs) && cachedImgs.length > 0
+          ? (cachedImgs.find((i) => i.isPrimary === 1)?.imageUrl || cachedImgs[0].imageUrl)
+          : null;
+        const rawThumb =
           record.thumbnail ||
           record.thumbnailUrl ||
-          thumbnailCacheRef.current[record.id];
+          thumbnailCacheRef.current[record.id] ||
+          cachedThumb;
+        const thumbSrc = rawThumb ? optimizeCloudinary(rawThumb, 140) : null;
         return thumbSrc ? (
           <Image
             src={thumbSrc}
@@ -780,7 +719,7 @@ export function ProductsPage() {
               borderRadius: 8,
               border: "1px solid #e2e8f0",
             }}
-            preview={{ mask: <PictureOutlined style={{ fontSize: 16 }} /> }}
+            preview={{ src: rawThumb, mask: <PictureOutlined style={{ fontSize: 16 }} /> }}
           />
         ) : (
           <div
@@ -949,18 +888,19 @@ export function ProductsPage() {
             okText="Đồng ý"
             cancelText="Hủy"
             onConfirm={async () => {
+              const previous = queryClient.getQueryData(adminQueryKeys.productsAll);
+              const nextVal = checked ? 0 : 1;
+              patchListCache(adminQueryKeys.productsAll, (old) =>
+                old.map((item) =>
+                  item.id === record.id ? { ...item, isActive: nextVal } : item
+                )
+              );
               try {
                 await updateProductStatus(record.id);
                 message.success("Cập nhật trạng thái thành công");
-                setAllProductsPool((prev) =>
-                  prev.map((item) =>
-                    item.id === record.id
-                      ? { ...item, isActive: item.isActive === 1 ? 0 : 1 }
-                      : item
-                  )
-                );
-                fetchData(pagination.page, pagination.size);
+                queryClient.invalidateQueries({ queryKey: ["customer"], refetchType: "none" });
               } catch {
+                if (previous) queryClient.setQueryData(adminQueryKeys.productsAll, previous);
                 message.error("Lỗi cập nhật trạng thái");
               }
             }}
@@ -1004,18 +944,19 @@ export function ProductsPage() {
             okText="Đồng ý"
             cancelText="Hủy"
             onConfirm={async () => {
+              const previous = queryClient.getQueryData(adminQueryKeys.productsAll);
+              const nextFeat = isFeat ? 0 : 1;
+              patchListCache(adminQueryKeys.productsAll, (old) =>
+                old.map((item) =>
+                  item.id === record.id ? { ...item, isFeatured: nextFeat } : item
+                )
+              );
               try {
                 await updateProductFeatured(record.id);
                 message.success("Đã cập nhật trạng thái nổi bật");
-                setAllProductsPool((prev) =>
-                  prev.map((item) =>
-                    item.id === record.id
-                      ? { ...item, isFeatured: item.isFeatured === 1 ? 0 : 1 }
-                      : item
-                  )
-                );
-                fetchData(pagination.page, pagination.size);
+                queryClient.invalidateQueries({ queryKey: ["customer"], refetchType: "none" });
               } catch {
+                if (previous) queryClient.setQueryData(adminQueryKeys.productsAll, previous);
                 message.error("Lỗi cập nhật nổi bật");
               }
             }}
@@ -1126,11 +1067,8 @@ export function ProductsPage() {
         <Space>
           <Button
             icon={<ReloadOutlined />}
-            onClick={() => {
-              fetchData(pagination.page, pagination.size);
-              fetchAllProductsPool();
-            }}
-            loading={loading || poolLoading}
+            onClick={refreshProducts}
+            loading={refreshing}
           >
             Tải lại
           </Button>
@@ -1186,7 +1124,7 @@ export function ProductsPage() {
                 Tổng sản phẩm
               </div>
               <div style={{ fontSize: 20, fontWeight: 700, color: "#0f172a" }}>
-                {pagination.total || (allProductsPool.length || data.length)}
+                {allProductsPool.length}
               </div>
             </div>
           </div>
@@ -1225,7 +1163,7 @@ export function ProductsPage() {
                 Đang kinh doanh
               </div>
               <div style={{ fontSize: 20, fontWeight: 700, color: "#059669" }}>
-                {(allProductsPool.length > 0 ? allProductsPool : data).filter((p) => p.isActive === 1 || p.isActive === true).length}
+                {allProductsPool.filter((p) => p.isActive === 1 || p.isActive === true).length}
               </div>
             </div>
           </div>
@@ -1264,7 +1202,7 @@ export function ProductsPage() {
                 Hết hàng tồn
               </div>
               <div style={{ fontSize: 20, fontWeight: 700, color: "#dc2626" }}>
-                {(allProductsPool.length > 0 ? allProductsPool : data).filter((p) => (Number(p.stockQuantity) || 0) === 0).length}
+                {allProductsPool.filter((p) => (Number(p.stockQuantity) || 0) === 0).length}
               </div>
             </div>
           </div>
@@ -1303,7 +1241,7 @@ export function ProductsPage() {
                 Sản phẩm nổi bật
               </div>
               <div style={{ fontSize: 20, fontWeight: 700, color: "#d97706" }}>
-                {(allProductsPool.length > 0 ? allProductsPool : data).filter((p) => p.isFeatured === 1).length}
+                {allProductsPool.filter((p) => p.isFeatured === 1).length}
               </div>
             </div>
           </div>
@@ -1385,13 +1323,13 @@ export function ProductsPage() {
               <>
                 Tìm thấy{" "}
                 <strong style={{ color: "#2563eb" }}>{filteredPool.length}</strong> kết quả phù hợp
-                &bull; Trang <strong>{searchPage}</strong> /{" "}
-                {Math.ceil(filteredPool.length / searchPageSize) || 1}
+                &bull; Trang <strong>{page}</strong> /{" "}
+                {Math.ceil(filteredPool.length / pageSize) || 1}
               </>
             ) : (
               <>
-                Trang <strong>{pagination.page}</strong> / {pagination.totalPages || 1} &bull; Tổng{" "}
-                <strong>{pagination.total || data.length}</strong> sản phẩm
+                Trang <strong>{page}</strong> / {Math.ceil(filteredPool.length / pageSize) || 1} &bull; Tổng{" "}
+                <strong>{allProductsPool.length}</strong> sản phẩm
               </>
             )}
           </span>
@@ -1404,38 +1342,24 @@ export function ProductsPage() {
           dataSource={displayData}
           columns={columns}
           rowKey="id"
-          loading={loading || poolLoading}
+          loading={loading}
           scroll={{ x: 1100 }}
-          pagination={
-            isFiltered
-              ? {
-                  current: searchPage,
-                  pageSize: searchPageSize,
-                  total: filteredPool.length,
-                  showSizeChanger: true,
-                  pageSizeOptions: ["10", "20", "50"],
-                  showTotal: (total, range) =>
-                    `${range[0]}-${range[1]} trong tổng số ${total} kết quả tìm kiếm`,
-                  onChange: (p, s) => {
-                    const targetPage = s !== searchPageSize ? 1 : p;
-                    setSearchPage(targetPage);
-                    setSearchPageSize(s);
-                  },
-                }
-              : {
-                  current: pagination.page,
-                  pageSize: pagination.size,
-                  total: pagination.total,
-                  showSizeChanger: true,
-                  pageSizeOptions: ["10", "20", "50"],
-                  showTotal: (total, range) =>
-                    `${range[0]}-${range[1]} trong tổng số ${total} sản phẩm`,
-                  onChange: (p, s) => {
-                    const targetPage = s !== pagination.size ? 1 : p;
-                    fetchData(targetPage, s);
-                  },
-                }
-          }
+          pagination={{
+            current: page,
+            pageSize,
+            total: filteredPool.length,
+            showSizeChanger: true,
+            pageSizeOptions: ["10", "20", "50"],
+            showTotal: (total, range) =>
+              isFiltered
+                ? `${range[0]}-${range[1]} trong tổng số ${total} kết quả tìm kiếm`
+                : `${range[0]}-${range[1]} trong tổng số ${total} sản phẩm`,
+            onChange: (p, s) => {
+              const targetPage = s !== pageSize ? 1 : p;
+              setPage(targetPage);
+              setPageSize(s);
+            },
+          }}
         />
       </div>
 

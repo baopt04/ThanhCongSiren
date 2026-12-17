@@ -20,6 +20,8 @@ import {
 } from "@ant-design/icons";
 import { clearAuth, getAdminUser } from "../../utils/auth";
 import { RouteSkeleton } from "../../components/common/RouteSkeleton";
+import { clearAdminQueryCache, prefetchAdminCoreData } from "../../hooks/queries/adminQueries";
+import { preloadAdminChunk, preloadAdminRoute } from "../../utils/preloadAdminChunks";
 import adminLogo from "../../assets/logo.webp";
 import "./AdminLayout.css";
 
@@ -41,13 +43,30 @@ const routeNames = {
   "/admin/users": "Quản lý người dùng",
 };
 
+function makeMenuItem(key, icon, label) {
+  return {
+    key,
+    icon,
+    title: label,
+    label: (
+      <span
+        style={{ display: "block", width: "100%" }}
+        onMouseEnter={() => preloadAdminRoute(key)}
+        onFocus={() => preloadAdminRoute(key)}
+      >
+        {label}
+      </span>
+    ),
+  };
+}
+
 const menuItems = [
   {
     key: "grp-overview",
     label: "TỔNG QUAN",
     type: "group",
     children: [
-      { key: "/admin", icon: <AppstoreOutlined />, label: "Bảng điều khiển" },
+      makeMenuItem("/admin", <AppstoreOutlined />, "Bảng điều khiển"),
     ],
   },
   {
@@ -55,12 +74,12 @@ const menuItems = [
     label: "QUẢN LÝ BÁN HÀNG",
     type: "group",
     children: [
-      { key: "/admin/bills", icon: <FileDoneOutlined />, label: "Hóa đơn / Đơn hàng" },
-      { key: "/admin/products", icon: <ShoppingOutlined />, label: "Sản phẩm" },
-      { key: "/admin/product-categories", icon: <ApartmentOutlined />, label: "Đa danh mục SP" },
-      { key: "/admin/product-specs", icon: <UnorderedListOutlined />, label: "Thông số SP" },
-      { key: "/admin/categories", icon: <FolderOutlined />, label: "Danh mục SP" },
-      { key: "/admin/brands", icon: <TagsOutlined />, label: "Thương hiệu" },
+      makeMenuItem("/admin/bills", <FileDoneOutlined />, "Hóa đơn / Đơn hàng"),
+      makeMenuItem("/admin/products", <ShoppingOutlined />, "Sản phẩm"),
+      makeMenuItem("/admin/product-categories", <ApartmentOutlined />, "Đa danh mục SP"),
+      makeMenuItem("/admin/product-specs", <UnorderedListOutlined />, "Thông số SP"),
+      makeMenuItem("/admin/categories", <FolderOutlined />, "Danh mục SP"),
+      makeMenuItem("/admin/brands", <TagsOutlined />, "Thương hiệu"),
     ],
   },
   {
@@ -68,8 +87,8 @@ const menuItems = [
     label: "BÀI VIẾT & TIN TỨC",
     type: "group",
     children: [
-      { key: "/admin/posts", icon: <FileTextOutlined />, label: "Bài viết" },
-      { key: "/admin/news-categories", icon: <FolderOutlined />, label: "Danh mục tin" },
+      makeMenuItem("/admin/posts", <FileTextOutlined />, "Bài viết"),
+      makeMenuItem("/admin/news-categories", <FolderOutlined />, "Danh mục tin"),
     ],
   },
   {
@@ -77,41 +96,57 @@ const menuItems = [
     label: "HỆ THỐNG",
     type: "group",
     children: [
-      { key: "/admin/users", icon: <UserOutlined />, label: "Người dùng" },
+      makeMenuItem("/admin/users", <UserOutlined />, "Người dùng"),
     ],
   },
 ];
 
 export function AdminLayout() {
   const [collapsed, setCollapsed] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileMenuState, setMobileMenuState] = useState({ open: false, path: "" });
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== "undefined" ? window.matchMedia(MOBILE_MQ).matches : false
   );
   const navigate = useNavigate();
   const location = useLocation();
 
+  const mobileOpen = isMobile && mobileMenuState.open && mobileMenuState.path === location.pathname;
   const currentPath = location.pathname.replace(/\/$/, "") || "/admin";
   const currentTitle = routeNames[currentPath] || "Trang quản trị";
   const adminUser = getAdminUser();
 
-  const closeMobileMenu = useCallback(() => setMobileOpen(false), []);
+  const closeMobileMenu = useCallback(
+    () => setMobileMenuState((prev) => ({ ...prev, open: false })),
+    []
+  );
+
+  // Prefetch core admin chunks & query data in the background once inside AdminLayout
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      prefetchAdminCoreData();
+      [
+        "/admin/bills",
+        "/admin/products",
+        "/admin/posts",
+        "/admin/categories",
+        "/admin/brands",
+        "/admin/users",
+      ].forEach(preloadAdminChunk);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     const mq = window.matchMedia(MOBILE_MQ);
     const sync = () => {
       const mobile = mq.matches;
       setIsMobile(mobile);
-      if (!mobile) setMobileOpen(false);
+      if (!mobile) setMobileMenuState((prev) => ({ ...prev, open: false }));
     };
     sync();
     mq.addEventListener("change", sync);
     return () => mq.removeEventListener("change", sync);
   }, []);
-
-  useEffect(() => {
-    closeMobileMenu();
-  }, [location.pathname, closeMobileMenu]);
 
   useEffect(() => {
     if (!isMobile) {
@@ -124,12 +159,16 @@ export function AdminLayout() {
 
   const handleLogout = () => {
     clearAuth();
+    clearAdminQueryCache();
     navigate("/admin/login", { replace: true });
   };
 
   const handleTriggerClick = () => {
     if (isMobile) {
-      setMobileOpen((v) => !v);
+      setMobileMenuState((prev) => {
+        const currentlyOpen = prev.open && prev.path === location.pathname;
+        return { open: !currentlyOpen, path: location.pathname };
+      });
     } else {
       setCollapsed((v) => !v);
     }
@@ -151,7 +190,7 @@ export function AdminLayout() {
           colorWarning: "#f59e0b",
           colorError: "#ef4444",
           borderRadius: 8,
-          fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+          fontFamily: "'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
         },
       }}
     >

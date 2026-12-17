@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import {
   Table,
   Button,
@@ -30,8 +30,12 @@ import {
   createCategory,
   updateCategory,
   deleteCategory,
-  categoryTree,
 } from "../../services/CategoryService";
+import { queryClient } from "../../config/queryClient";
+import {
+  adminQueryKeys,
+  useAdminCategoryTreeQuery,
+} from "../../hooks/queries/adminQueries";
 import "./CategoriesPage.css";
 
 function toSlug(str) {
@@ -82,10 +86,38 @@ const enrichTree = (nodes, parentStt = "", level = 0, parentName = "") => {
   });
 };
 
+const filterTreeNodes = (nodes, kw, status) => {
+  return nodes
+    .map((node) => {
+      const matchesKw =
+        !kw ||
+        node.name?.toLowerCase().includes(kw) ||
+        node.slug?.toLowerCase().includes(kw);
+      const matchesStatus = status === null || node.status === status;
+
+      const filteredChildren = node.children
+        ? filterTreeNodes(node.children, kw, status)
+        : [];
+
+      if (matchesKw && matchesStatus) {
+        return { ...node, children: filteredChildren };
+      }
+
+      if (filteredChildren.length > 0) {
+        return { ...node, children: filteredChildren };
+      }
+
+      return null;
+    })
+    .filter(Boolean);
+};
+
 export function CategoriesPage() {
-  const [data, setData] = useState([]);
-  const [parents, setParents] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const catTreeQ = useAdminCategoryTreeQuery();
+  const data = useMemo(() => catTreeQ.data || [], [catTreeQ.data]);
+  const parents = data;
+  const loading = catTreeQ.isLoading;
+  const refreshing = catTreeQ.isFetching;
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [selectedParent, setSelectedParent] = useState(null);
@@ -98,23 +130,25 @@ export function CategoriesPage() {
   // Expanded row keys
   const [expandedRowKeys, setExpandedRowKeys] = useState([]);
 
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const tree = await categoryTree();
-      setData(tree ?? []);
-      setParents(tree ?? []);
-    } catch (err) {
-      message.error(err.response?.data?.message || "Lỗi tải danh mục");
-      setData([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const fetchData = () => catTreeQ.refetch();
 
-  useEffect(() => {
-    fetchData();
-  }, []);
+  const removeTreeNode = (nodes, targetId) =>
+    (nodes || [])
+      .filter((n) => n.id !== targetId)
+      .map((n) =>
+        Array.isArray(n.children)
+          ? { ...n, children: removeTreeNode(n.children, targetId) }
+          : n
+      );
+
+  const updateTreeNode = (nodes, targetId, patch) =>
+    (nodes || []).map((n) => {
+      const updated = n.id === targetId ? { ...n, ...patch } : n;
+      if (Array.isArray(updated.children)) {
+        return { ...updated, children: updateTreeNode(updated.children, targetId, patch) };
+      }
+      return updated;
+    });
 
   const convertTree = (nodes, currentEditingId) =>
     nodes.map((n) => ({
@@ -125,36 +159,10 @@ export function CategoriesPage() {
       children: n.children ? convertTree(n.children, currentEditingId) : [],
     }));
 
-  const filterTree = (nodes, kw, status) => {
-    return nodes
-      .map((node) => {
-        const matchesKw =
-          !kw ||
-          node.name?.toLowerCase().includes(kw) ||
-          node.slug?.toLowerCase().includes(kw);
-        const matchesStatus = status === null || node.status === status;
-
-        const filteredChildren = node.children
-          ? filterTree(node.children, kw, status)
-          : [];
-
-        if (matchesKw && matchesStatus) {
-          return { ...node, children: filteredChildren };
-        }
-
-        if (filteredChildren.length > 0) {
-          return { ...node, children: filteredChildren };
-        }
-
-        return null;
-      })
-      .filter(Boolean);
-  };
-
   const filteredData = useMemo(() => {
     let result = data;
     if (searchKeyword || filterStatus !== null) {
-      result = filterTree(data, searchKeyword.toLowerCase(), filterStatus);
+      result = filterTreeNodes(data, searchKeyword.toLowerCase(), filterStatus);
     }
     return enrichTree(result);
   }, [data, searchKeyword, filterStatus]);
@@ -191,11 +199,7 @@ export function CategoriesPage() {
   }, [filteredData]);
 
   // Khi tìm kiếm, tự động bung tất cả các nhóm để người dùng thấy ngay kết quả con
-  useEffect(() => {
-    if (searchKeyword.trim() && allParentKeys.length > 0) {
-      setExpandedRowKeys(allParentKeys);
-    }
-  }, [searchKeyword, allParentKeys]);
+  const effectiveExpandedRowKeys = searchKeyword.trim() ? allParentKeys : expandedRowKeys;
 
   const handleAddRoot = () => {
     form.resetFields();
@@ -244,11 +248,25 @@ export function CategoriesPage() {
         parentId: values.parentId || null,
       };
 
+      let savedRecord = null;
       if (editingId) {
-        await updateCategory(editingId, payload);
+        const res = await updateCategory(editingId, payload);
+        savedRecord = res?.data || res;
+        queryClient.setQueryData(adminQueryKeys.categoryTree, (old) =>
+          updateTreeNode(old, editingId, {
+            ...payload,
+            ...(savedRecord && typeof savedRecord === "object" ? savedRecord : {}),
+          })
+        );
         message.success("Cập nhật danh mục thành công!");
       } else {
-        await createCategory(payload);
+        const res = await createCategory(payload);
+        savedRecord = res?.data || res;
+        if (savedRecord?.id && !payload.parentId) {
+          queryClient.setQueryData(adminQueryKeys.categoryTree, (old) =>
+            Array.isArray(old) ? [savedRecord, ...old] : old
+          );
+        }
         message.success("Thêm danh mục mới thành công!");
       }
 
@@ -256,7 +274,9 @@ export function CategoriesPage() {
       form.resetFields();
       setEditingId(null);
       setSelectedParent(null);
-      fetchData();
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.categoryTree });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.categories });
+      queryClient.invalidateQueries({ queryKey: ["customer", "categories"], refetchType: "none" });
     } catch (err) {
       if (err.errorFields) return;
       message.error("Lỗi lưu dữ liệu danh mục");
@@ -286,11 +306,16 @@ export function CategoriesPage() {
   };
 
   const handleDelete = async (id) => {
+    const previous = queryClient.getQueryData(adminQueryKeys.categoryTree);
+    queryClient.setQueryData(adminQueryKeys.categoryTree, (old) => removeTreeNode(old, id));
     try {
       await deleteCategory(id);
       message.success("Bạn đã xóa danh mục thành công!");
-      fetchData();
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.categoryTree });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.categories });
+      queryClient.invalidateQueries({ queryKey: ["customer", "categories"], refetchType: "none" });
     } catch (err) {
+      if (previous) queryClient.setQueryData(adminQueryKeys.categoryTree, previous);
       message.error(err.response?.data?.message || "Lỗi khi xóa danh mục");
     }
   };
@@ -466,7 +491,7 @@ export function CategoriesPage() {
         </div>
 
         <Space>
-          <Button icon={<ReloadOutlined />} onClick={fetchData} loading={loading}>
+          <Button icon={<ReloadOutlined />} onClick={fetchData} loading={refreshing}>
             Tải lại
           </Button>
           <Button
@@ -564,7 +589,7 @@ export function CategoriesPage() {
           expandable={{
             expandIconColumnIndex: 1,
             indentSize: 22,
-            expandedRowKeys,
+            expandedRowKeys: effectiveExpandedRowKeys,
             onExpandedRowsChange: (keys) => setExpandedRowKeys(keys),
             expandIcon: ({ expanded, onExpand, record }) => {
               if (!record.children || record.children.length === 0) {

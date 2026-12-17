@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { Card, Row, Col, Button, Tag, Table, Spin, Space, Tooltip } from "antd";
+import { useMemo } from "react";
+import { Card, Row, Col, Button, Tag, Table, Spin, Space } from "antd";
 import {
   ShoppingOutlined,
   TagsOutlined,
@@ -13,74 +13,65 @@ import {
   AppstoreOutlined,
 } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
-import { getAllProducts } from "../../services/ProductService";
-import { getAllBrands } from "../../services/BrandsService";
-import { getAllCategories } from "../../services/CategoryService";
-import { getAllPosts } from "../../services/PostsService";
-import { getAllUser } from "../../services/UserService";
+import {
+  useAdminProductsAllQuery,
+  useAdminBrandsQuery,
+  useAdminCategoriesQuery,
+  useAdminPostsQuery,
+  useAdminUsersQuery,
+} from "../../hooks/queries/adminQueries";
 import adminLogo from "../../assets/logo.webp";
 
 export function DashboardPage() {
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(true);
-  const [stats, setStats] = useState({
-    totalProducts: 0,
-    activeProducts: 0,
-    lowStockProducts: [],
-    totalBrands: 0,
-    totalCategories: 0,
-    totalPosts: 0,
-    publishedPosts: 0,
-    totalUsers: 0,
-    recentPosts: [],
-  });
+  const prodQ = useAdminProductsAllQuery();
+  const brandQ = useAdminBrandsQuery();
+  const catQ = useAdminCategoriesQuery();
+  const postQ = useAdminPostsQuery();
+  const userQ = useAdminUsersQuery();
 
-  const fetchDashboardData = async () => {
-    setLoading(true);
-    try {
-      const [prodRes, brandRes, catRes, postRes, userRes] = await Promise.allSettled([
-        getAllProducts(),
-        getAllBrands(),
-        getAllCategories(),
-        getAllPosts(),
-        getAllUser(),
-      ]);
+  const loading =
+    prodQ.isFetching ||
+    brandQ.isFetching ||
+    catQ.isFetching ||
+    postQ.isFetching ||
+    userQ.isFetching;
 
-      const products = prodRes.status === "fulfilled" ? prodRes.value?.data || [] : [];
-      const brands = brandRes.status === "fulfilled" ? brandRes.value?.data || [] : [];
-      const categories = catRes.status === "fulfilled" ? catRes.value?.data || [] : [];
-      const posts = postRes.status === "fulfilled" ? postRes.value?.data || [] : [];
-      const users = userRes.status === "fulfilled" ? userRes.value?.data || [] : [];
-
-      const activeProducts = products.filter((p) => p.isActive === 1 || p.isActive === true).length;
-      const lowStockProducts = products
-        .filter((p) => (Number(p.stockQuantity) || 0) <= 10)
-        .slice(0, 6);
-
-      const publishedPosts = posts.filter((p) => p.status === "PUBLISHED").length;
-      const recentPosts = [...posts].slice(0, 5);
-
-      setStats({
-        totalProducts: products.length,
-        activeProducts,
-        lowStockProducts,
-        totalBrands: brands.length,
-        totalCategories: categories.length,
-        totalPosts: posts.length,
-        publishedPosts,
-        totalUsers: users.length,
-        recentPosts,
-      });
-    } catch (err) {
-      console.error("Lỗi nạp dữ liệu dashboard:", err);
-    } finally {
-      setLoading(false);
-    }
+  const fetchDashboardData = () => {
+    prodQ.refetch();
+    brandQ.refetch();
+    catQ.refetch();
+    postQ.refetch();
+    userQ.refetch();
   };
 
-  useEffect(() => {
-    fetchDashboardData();
-  }, []);
+  const stats = useMemo(() => {
+    const products = prodQ.data || [];
+    const brands = brandQ.data || [];
+    const categories = catQ.data || [];
+    const posts = postQ.data || [];
+    const users = userQ.data || [];
+
+    const activeProducts = products.filter((p) => p.isActive === 1 || p.isActive === true).length;
+    const lowStockProducts = products
+      .filter((p) => (Number(p.stockQuantity) || 0) <= 10)
+      .slice(0, 6);
+
+    const publishedPosts = posts.filter((p) => p.status === "PUBLISHED").length;
+    const recentPosts = [...posts].slice(0, 5);
+
+    return {
+      totalProducts: products.length,
+      activeProducts,
+      lowStockProducts,
+      totalBrands: brands.length,
+      totalCategories: categories.length,
+      totalPosts: posts.length,
+      publishedPosts,
+      totalUsers: users.length,
+      recentPosts,
+    };
+  }, [prodQ.data, brandQ.data, catQ.data, postQ.data, userQ.data]);
 
   const lowStockColumns = [
     {
@@ -221,7 +212,7 @@ export function DashboardPage() {
               <div>
                 <div style={{ color: "#64748b", fontSize: 13, fontWeight: 500 }}>TỔNG SẢN PHẨM</div>
                 <div style={{ fontSize: 28, fontWeight: 700, color: "#0f172a", marginTop: 4 }}>
-                  {loading ? <Spin size="small" /> : stats.totalProducts}
+                  {prodQ.isLoading ? <Spin size="small" /> : stats.totalProducts}
                 </div>
                 <div style={{ fontSize: 12, color: "#10b981", marginTop: 6, display: "flex", alignItems: "center", gap: 4 }}>
                   <CheckCircleOutlined /> <span>{stats.activeProducts} đang mở bán</span>
@@ -260,7 +251,7 @@ export function DashboardPage() {
               <div>
                 <div style={{ color: "#64748b", fontSize: 13, fontWeight: 500 }}>DANH MỤC & HIỆU</div>
                 <div style={{ fontSize: 28, fontWeight: 700, color: "#0f172a", marginTop: 4 }}>
-                  {loading ? <Spin size="small" /> : stats.totalCategories}
+                  {catQ.isLoading ? <Spin size="small" /> : stats.totalCategories}
                 </div>
                 <div style={{ fontSize: 12, color: "#64748b", marginTop: 6 }}>
                   <span>{stats.totalBrands} Thương hiệu đối tác</span>
@@ -299,7 +290,7 @@ export function DashboardPage() {
               <div>
                 <div style={{ color: "#64748b", fontSize: 13, fontWeight: 500 }}>BÀI VIẾT & TIN TỨC</div>
                 <div style={{ fontSize: 28, fontWeight: 700, color: "#0f172a", marginTop: 4 }}>
-                  {loading ? <Spin size="small" /> : stats.totalPosts}
+                  {postQ.isLoading ? <Spin size="small" /> : stats.totalPosts}
                 </div>
                 <div style={{ fontSize: 12, color: "#f59e0b", marginTop: 6 }}>
                   <span>{stats.publishedPosts} bài đã xuất bản</span>
@@ -338,7 +329,7 @@ export function DashboardPage() {
               <div>
                 <div style={{ color: "#64748b", fontSize: 13, fontWeight: 500 }}>NGƯỜI DÙNG</div>
                 <div style={{ fontSize: 28, fontWeight: 700, color: "#0f172a", marginTop: 4 }}>
-                  {loading ? <Spin size="small" /> : stats.totalUsers}
+                  {userQ.isLoading ? <Spin size="small" /> : stats.totalUsers}
                 </div>
                 <div style={{ fontSize: 12, color: "#8b5cf6", marginTop: 6 }}>
                   <span>Tài khoản hệ thống</span>
@@ -445,7 +436,7 @@ export function DashboardPage() {
               rowKey="id"
               pagination={false}
               size="small"
-              loading={loading}
+              loading={prodQ.isLoading}
               scroll={{ x: 560 }}
               locale={{
                 emptyText: "Không có sản phẩm nào sắp hết hàng. Kho hàng dồi dào!",
@@ -487,7 +478,7 @@ export function DashboardPage() {
               rowKey="id"
               pagination={false}
               size="small"
-              loading={loading}
+              loading={postQ.isLoading}
               scroll={{ x: 480 }}
               locale={{ emptyText: "Chưa có bài viết nào" }}
             />

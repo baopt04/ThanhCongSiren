@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import {
   Table,
   Button,
@@ -21,8 +21,14 @@ import {
   TagsOutlined,
   ExclamationCircleOutlined,
 } from "@ant-design/icons";
-import apiClient from "../../api/client";
-import { getAllBrands, createBrand, updateBrand } from "../../services/BrandsService";
+import { createBrand, updateBrand, deleteBrand } from "../../services/BrandsService";
+import { queryClient } from "../../config/queryClient";
+import {
+  adminQueryKeys,
+  useAdminBrandsQuery,
+  removeFromListCache,
+  upsertInListCache,
+} from "../../hooks/queries/adminQueries";
 
 const STATUS_OPTIONS = [
   { value: 1, label: "Hoạt động" },
@@ -30,8 +36,10 @@ const STATUS_OPTIONS = [
 ];
 
 export function BrandsPage() {
-  const [data, setData] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const brandsQ = useAdminBrandsQuery();
+  const data = useMemo(() => brandsQ.data || [], [brandsQ.data]);
+  const loading = brandsQ.isLoading;
+  const refreshing = brandsQ.isFetching;
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form] = Form.useForm();
@@ -40,22 +48,7 @@ export function BrandsPage() {
   const [searchKeyword, setSearchKeyword] = useState("");
   const [filterStatus, setFilterStatus] = useState(null);
 
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const res = await getAllBrands();
-      setData(res.data ?? []);
-    } catch (err) {
-      message.error(err.response?.data?.message || "Lỗi tải danh mục thương hiệu");
-      setData([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchData();
-  }, []);
+  const fetchData = () => brandsQ.refetch();
 
   const filteredData = useMemo(() => {
     return data.filter((item) => {
@@ -81,18 +74,30 @@ export function BrandsPage() {
         status: values.status,
       };
 
+      let savedRecord = null;
       if (editingId) {
-        await updateBrand(editingId, payload);
+        const res = await updateBrand(editingId, payload);
+        savedRecord = res?.data || res;
         message.success("Cập nhật thương hiệu thành công!");
       } else {
-        await createBrand(payload);
+        const res = await createBrand(payload);
+        savedRecord = res?.data || res;
         message.success("Thêm thương hiệu mới thành công!");
+      }
+
+      const targetId = editingId || savedRecord?.id;
+      if (targetId) {
+        upsertInListCache(
+          adminQueryKeys.brands,
+          { ...payload, ...(savedRecord && typeof savedRecord === "object" ? savedRecord : {}), id: targetId },
+          { prepend: !editingId }
+        );
       }
 
       setModalOpen(false);
       form.resetFields();
       setEditingId(null);
-      fetchData();
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.brands });
     } catch (err) {
       if (err.errorFields) return;
       message.error(err.response?.data?.message || "Lỗi lưu thương hiệu");
@@ -130,11 +135,14 @@ export function BrandsPage() {
   };
 
   const handleDelete = async (id) => {
+    const previous = queryClient.getQueryData(adminQueryKeys.brands);
+    removeFromListCache(adminQueryKeys.brands, id);
     try {
-      await apiClient.delete(`/brands/${id}`);
+      await deleteBrand(id);
       message.success("Đã xóa thương hiệu");
-      fetchData();
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.brands });
     } catch (err) {
+      if (previous) queryClient.setQueryData(adminQueryKeys.brands, previous);
       message.error(err.response?.data?.message || "Lỗi khi xóa thương hiệu");
     }
   };
@@ -229,7 +237,7 @@ export function BrandsPage() {
         </div>
 
         <Space>
-          <Button icon={<ReloadOutlined />} onClick={fetchData} loading={loading}>
+          <Button icon={<ReloadOutlined />} onClick={fetchData} loading={refreshing}>
             Tải lại
           </Button>
           <Button

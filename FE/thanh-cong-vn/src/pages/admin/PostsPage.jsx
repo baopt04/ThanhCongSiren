@@ -27,7 +27,25 @@ import {
   UploadOutlined,
   CloseCircleOutlined,
 } from "@ant-design/icons";
-import apiClient from "../../api/client";
+import {
+  createPosts,
+  updatePosts,
+  deletePosts,
+  updateStauts,
+  updateImagePosts,
+  deleteImagePosts,
+} from "../../services/PostsService";
+import { queryClient } from "../../config/queryClient";
+import {
+  adminQueryKeys,
+  useAdminPostsQuery,
+  useAdminNewsCategoriesQuery,
+  useAdminUsersQuery,
+  patchListCache,
+  removeFromListCache,
+  upsertInListCache,
+} from "../../hooks/queries/adminQueries";
+import { optimizeCloudinary } from "../../utils/cloudinary";
 const RichTextEditor = lazy(() =>
   import("../../components/admin/RichTextEditor").then((m) => ({ default: m.RichTextEditor }))
 );
@@ -47,17 +65,7 @@ const RichTextEditorControl = forwardRef(function RichTextEditorControl(
     </Suspense>
   );
 });
-import { getAllCategoriesNew } from "../../services/CategoryNewService";
-import { getAllUser } from "../../services/UserService";
-import {
-  getAllPosts,
-  createPosts,
-  updatePosts,
-  deletePosts,
-  updateStauts,
-  updateImagePosts,
-  deleteImagePosts,
-} from "../../services/PostsService";
+// Queries handle categories, users, and posts with React Query caching
 
 function toSlug(str) {
   if (!str) return "";
@@ -79,14 +87,27 @@ const statusMap = {
 };
 
 export function PostsPage() {
-  const [data, setData] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const postsQ = useAdminPostsQuery();
+  const newsCatQ = useAdminNewsCategoriesQuery();
+  const usersQ = useAdminUsersQuery();
+
+  const data = useMemo(() => postsQ.data || [], [postsQ.data]);
+  const categories = useMemo(() => newsCatQ.data || [], [newsCatQ.data]);
+  const users = useMemo(() => usersQ.data || [], [usersQ.data]);
+  const loading = postsQ.isLoading;
+  const refreshing = postsQ.isFetching;
+
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form] = Form.useForm();
   const [submitting, setSubmitting] = useState(false);
+
+  // Preload RichTextEditor chunk silently so Add/Edit modal opens instantaneously
+  useEffect(() => {
+    import("../../components/admin/RichTextEditor").catch(() => {});
+  }, []);
+
+  const fetchData = () => postsQ.refetch();
 
   // Thumbnail upload state
   const [thumbnailUrl, setThumbnailUrl] = useState("");
@@ -179,44 +200,6 @@ export function PostsPage() {
   const [filterCategory, setFilterCategory] = useState(null);
   const [filterStatus, setFilterStatus] = useState(null);
 
-  const fetchCategories = async () => {
-    try {
-      const res = await getAllCategoriesNew();
-      setCategories(res.data || []);
-    } catch {
-      setCategories([]);
-    }
-  };
-
-  const fetchUsers = async () => {
-    try {
-      const res = await getAllUser();
-      setUsers(res.data || []);
-    } catch (error) {
-      console.log(error);
-      setUsers([]);
-    }
-  };
-
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const res = await getAllPosts();
-      setData(res.data || []);
-    } catch (err) {
-      message.error(err.response?.data?.message || "Lỗi tải dữ liệu bài viết");
-      setData([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchCategories();
-    fetchUsers();
-    fetchData();
-  }, []);
-
   const filteredData = useMemo(() => {
     return data.filter((item) => {
       if (searchKeyword) {
@@ -250,19 +233,40 @@ export function PostsPage() {
         authorId: values.authorId,
       };
 
+      let savedRecord = null;
       if (editingId) {
-        await updatePosts(editingId, payload);
+        const res = await updatePosts(editingId, payload);
+        savedRecord = res?.data || res;
         message.success("Cập nhật bài viết thành công!");
       } else {
-        await createPosts(payload);
+        const res = await createPosts(payload);
+        savedRecord = res?.data || res;
         message.success("Thêm bài viết mới thành công!");
+      }
+
+      const targetId = editingId || savedRecord?.id;
+      if (targetId) {
+        const catObj = categories.find((c) => c.id === payload.categoryId);
+        const userObj = users.find((u) => u.id === payload.authorId);
+        upsertInListCache(
+          adminQueryKeys.posts,
+          {
+            ...payload,
+            ...(savedRecord && typeof savedRecord === "object" ? savedRecord : {}),
+            id: targetId,
+            categoryName: savedRecord?.categoryName || catObj?.name,
+            authorName: savedRecord?.authorName || userObj?.name,
+          },
+          { prepend: !editingId }
+        );
       }
 
       setModalOpen(false);
       form.resetFields();
       setEditingId(null);
       setThumbnailUrl("");
-      fetchData();
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.posts });
+      queryClient.invalidateQueries({ queryKey: ["customer"], refetchType: "none" });
     } catch (err) {
       if (err.errorFields) return;
       message.error(err.response?.data?.message || "Lỗi xử lý bài viết");
@@ -308,11 +312,15 @@ export function PostsPage() {
   };
 
   const handleDelete = async (id) => {
+    const previous = queryClient.getQueryData(adminQueryKeys.posts);
+    removeFromListCache(adminQueryKeys.posts, id);
     try {
       await deletePosts(id);
       message.success("Xóa bài viết thành công!");
-      fetchData();
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.posts });
+      queryClient.invalidateQueries({ queryKey: ["customer"], refetchType: "none" });
     } catch (err) {
+      if (previous) queryClient.setQueryData(adminQueryKeys.posts, previous);
       message.error(err.response?.data?.message || "Lỗi khi xóa bài viết");
     }
   };
@@ -343,10 +351,11 @@ export function PostsPage() {
       render: (url) =>
         url ? (
           <Image
-            src={url}
+            src={optimizeCloudinary(url, 140)}
             width={54}
             height={38}
             style={{ objectFit: "cover", borderRadius: 6, border: "1px solid #e2e8f0" }}
+            preview={{ src: url }}
           />
         ) : (
           <div
@@ -413,11 +422,18 @@ export function PostsPage() {
             label: <Tag color={statusMap[k].color}>{statusMap[k].label}</Tag>,
           }))}
           onChange={async (newStatus) => {
+            const previous = queryClient.getQueryData(adminQueryKeys.posts);
+            patchListCache(adminQueryKeys.posts, (old) =>
+              old.map((item) =>
+                item.id === record.id ? { ...item, status: newStatus } : item
+              )
+            );
             try {
               await updateStauts(record.id, newStatus);
               message.success("Cập nhật trạng thái bài viết thành công");
-              fetchData();
+              queryClient.invalidateQueries({ queryKey: ["customer"], refetchType: "none" });
             } catch {
+              if (previous) queryClient.setQueryData(adminQueryKeys.posts, previous);
               message.error("Lỗi cập nhật trạng thái");
             }
           }}
@@ -469,7 +485,7 @@ export function PostsPage() {
         </div>
 
         <Space>
-          <Button icon={<ReloadOutlined />} onClick={fetchData} loading={loading}>
+          <Button icon={<ReloadOutlined />} onClick={fetchData} loading={refreshing}>
             Tải lại
           </Button>
           <Button
