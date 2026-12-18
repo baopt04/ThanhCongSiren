@@ -4,6 +4,7 @@ import { ProductListingLayout } from "../../components/common/customer/ProductLi
 import { SafetyCertificateOutlined, PhoneOutlined } from "@ant-design/icons";
 import { useCustomerProductsQuery } from "../../hooks/queries/customerQueries";
 import { Seo } from "../../components/common/Seo";
+import { getProductPath } from "../../utils/slugUtils";
 
 function isFireAlarmProduct(p) {
   const cat = (p.categoryName || "").toLowerCase();
@@ -62,12 +63,51 @@ export function FireAlarmPage() {
     </div>
   );
 
+  const seoJsonLd = useMemo(() => {
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://coihubaodong.com";
+    return [
+      {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name: "Thiết bị báo cháy & PCCC",
+        url: `${origin}/thiet-bi-bao-chay`,
+        description: "Thiết bị báo cháy tự động, đầu báo khói nhiệt, còi đèn PCCC chính hãng — Công ty TNHH Thành Công Việt Nam.",
+        inLanguage: "vi-VN",
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Trang chủ", item: `${origin}/` },
+          { "@type": "ListItem", position: 2, name: "Thiết bị báo cháy & PCCC", item: `${origin}/thiet-bi-bao-chay` },
+        ],
+      },
+      ...(products.length > 0
+        ? [
+          {
+            "@context": "https://schema.org",
+            "@type": "ItemList",
+            name: "Thiết bị báo cháy & PCCC",
+            itemListElement: products.slice(0, 12).map((item, idx) => ({
+              "@type": "ListItem",
+              position: idx + 1,
+              name: item.name,
+              url: `${origin}${getProductPath(item)}`,
+            })),
+          },
+        ]
+        : []),
+    ];
+  }, [products]);
+
   return (
     <>
       <Seo
         title="Thiết bị báo cháy & PCCC"
         description="Thiết bị báo cháy tự động, đầu báo khói nhiệt, còi đèn PCCC chính hãng — Công ty TNHH Thành Công Việt Nam."
+        keywords="thiết bị báo cháy, đầu báo khói, đầu báo nhiệt, còi đèn PCCC, Thành Công Việt Nam"
         path="/thiet-bi-bao-chay"
+        jsonLd={seoJsonLd}
       />
       <ProductListingLayout
         pageTitle="Thiết bị báo cháy & PCCC"

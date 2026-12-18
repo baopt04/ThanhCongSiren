@@ -13,6 +13,7 @@ import {
 } from "../../hooks/queries/customerQueries";
 import { usePrefetchNextPages } from "../../hooks/usePrefetchNextPages";
 import { Seo } from "../../components/common/Seo";
+import { getProductPath } from "../../utils/slugUtils";
 import "./HomePage.css";
 
 const QuoteModal = lazy(() =>
@@ -215,12 +216,61 @@ export function HomePage() {
     }
   };
 
+  const homeJsonLd = useMemo(() => {
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://coihubaodong.com";
+    const featured = [
+      ...(largeSirenProducts || []).slice(0, 4),
+      ...(sirenProducts || []).slice(0, 4),
+      ...(blowerProducts || []).slice(0, 2),
+      ...(mattressProducts || []).slice(0, 2),
+    ];
+    const uniqueFeatured = [];
+    const seenIds = new Set();
+    for (const p of featured) {
+      const key = p?.id || p?.slug || p?.name;
+      if (key && !seenIds.has(key)) {
+        seenIds.add(key);
+        uniqueFeatured.push(p);
+      }
+    }
+
+    const graphs = [
+      {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        name: "Còi hú báo động công suất lớn & Thiết bị PCCC Lion King | Thành Công Việt Nam",
+        url: `${origin}/`,
+        description:
+          "Công ty TNHH Thành Công Việt Nam — đại lý ủy quyền Lion King. Chuyên còi hú báo động công suất lớn, còi báo xả lũ thủy điện, thiết bị PCCC, máy thổi khí và đệm hơi cứu hộ.",
+        inLanguage: "vi-VN",
+      },
+    ];
+
+    if (uniqueFeatured.length > 0) {
+      graphs.push({
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        name: "Sản phẩm nổi bật Thành Công Việt Nam",
+        itemListElement: uniqueFeatured.map((item, idx) => ({
+          "@type": "ListItem",
+          position: idx + 1,
+          name: item.name,
+          url: `${origin}${getProductPath(item)}`,
+        })),
+      });
+    }
+
+    return graphs;
+  }, [largeSirenProducts, sirenProducts, blowerProducts, mattressProducts]);
+
   return (
     <>
       <Seo
-        title="Thành Công Việt Nam | Còi hú báo động & Thiết bị PCCC Lion King"
-        description="Công ty TNHH Thành Công Việt Nam — đại lý ủy quyền Lion King. Còi hú báo động công suất lớn, thiết bị PCCC, máy thổi khí, đệm hơi. Hotline 0865 130 088"
+        title="Còi hú báo động công suất lớn & Thiết bị PCCC Lion King"
+        description="Công ty TNHH Thành Công Việt Nam — đại lý ủy quyền Lion King. Còi hú báo động công suất lớn, còi báo xả lũ, thiết bị PCCC, máy thổi khí, đệm hơi. Hotline 0865 130 088"
+        keywords="còi hú báo động, còi báo động công suất lớn, còi hú Lion King, còi báo xả lũ thủy điện, thiết bị PCCC, máy thổi khí PCCC, đệm hơi cứu hộ, Thành Công Việt Nam"
         path="/"
+        jsonLd={homeJsonLd}
       />
 
       {/* Semantic H1 heading for SEO & Accessibility */}

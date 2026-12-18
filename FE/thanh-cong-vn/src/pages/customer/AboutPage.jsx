@@ -130,7 +130,7 @@ export function AboutPage() {
           <h1 style={{ color: "#B91c1c" }}>CÔNG TY TNHH THÀNH CÔNG VIỆT NAM</h1>
           <p>
             Đơn vị uy tín hàng đầu tại Việt Nam chuyên cung cấp giải pháp còi hú báo động công suất lớn,
-            còi báo xả lũ thủy điện & thiết bị PCCC - CNCH nhập khẩu chính hãng Lion King.
+            còi báo xả lũ thủy điện & phòng không quân đội - CNCH nhập khẩu chính hãng Lion King.
           </p>
         </div>
 
@@ -177,8 +177,8 @@ export function AboutPage() {
           <div className="about-legal-card">
             <div className="about-legal-top">
               <span className="about-legal-badge">HỒ SƠ PHÁP LÝ DOANH NGHIỆP</span>
-              <h3>CÔNG TY TNHH THÀNH CÔNG VIỆT NAM</h3>
-              <span className="about-legal-sub">THANH CONG VIET NAM COMPANY LIMITED</span>
+              <h3 style={{ color: "#B91C1C" }}>CÔNG TY TNHH THÀNH CÔNG VIỆT NAM</h3>
+              <span className="about-legal-sub" style={{ color: "#B91c1c" }}>THANH CONG VIET NAM COMPANY LIMITED</span>
             </div>
 
             <div className="about-legal-rows">
@@ -193,10 +193,6 @@ export function AboutPage() {
               <div className="about-legal-row">
                 <span className="legal-key">Đại diện pháp luật:</span>
                 <span className="legal-val"><strong>Ông Đỗ Văn Tuân</strong></span>
-              </div>
-              <div className="about-legal-row">
-                <span className="legal-key">Trụ sở chính:</span>
-                <span className="legal-val">Số 7, Ngách 68/8, Tổ 2, P. Phú Diễn, Bắc Từ Liêm, Hà Nội</span>
               </div>
               <div className="about-legal-row">
                 <span className="legal-key">VP Giao dịch:</span>

@@ -20,8 +20,8 @@ export function Footer() {
               decoding="async"
             />
             <div className="tc-footer-logo-text">
-              <span className="tc-footer-brand-name">THÀNH CÔNG VIỆT NAM</span>
-              <span className="tc-footer-brand-sub">Nhà cung cấp Còi Hú & Thiết bị PCCC hàng đầu</span>
+              <span className="tc-footer-brand-name">CÔNG TY TNHH THÀNH CÔNG VIỆT NAM</span>
+              <span className="tc-footer-brand-sub">Nhà cung cấp Còi Hú Báo Động & Thiết bị PCCC hàng đầu</span>
             </div>
           </div>
 
@@ -51,7 +51,7 @@ export function Footer() {
 
         {/* CỘT 2 — Danh mục còi hú */}
         <div className="tc-footer-col">
-          <h4>CÒI HÚ BÁO ĐỘNG</h4>
+          <h2 className="tc-footer-col-title">CÒI HÚ BÁO ĐỘNG</h2>
           <ul>
             <li><Link to="/san-pham/coi-bao-dong-co-lon">Còi hú xả lũ thủy điện</Link></li>
             <li><Link to="/san-pham/coi-bao-dong-dong-co-dien-chong-chay-no">Còi động cơ chống cháy nổ</Link></li>
@@ -64,7 +64,7 @@ export function Footer() {
 
         {/* CỘT 3 — Tủ điều khiển & PCCC */}
         <div className="tc-footer-col">
-          <h4>TỦ ĐIỀU KHIỂN & PCCC</h4>
+          <h2 className="tc-footer-col-title">TỦ ĐIỀU KHIỂN & PCCC</h2>
           <ul>
             <li><Link to="/san-pham/tu-dieu-khien">Tủ điều khiển còi hú GSM / 4G</Link></li>
             <li><Link to="/san-pham/tu-dieu-khien">Bộ điều khiển hẹn giờ tự động</Link></li>
@@ -77,13 +77,13 @@ export function Footer() {
 
         {/* CỘT 4 — Cam kết & Hồ sơ */}
         <div className="tc-footer-col">
-          <h4>CAM KẾT & HỖ TRỢ</h4>
+          <h2 className="tc-footer-col-title">CAM KẾT & HỖ TRỢ</h2>
           <ul className="tc-guarantee-list">
             <li><SafetyCertificateOutlined className="tc-check-ic" /> Cung cấp CO/CQ chứng nhận gốc</li>
             <li><SafetyCertificateOutlined className="tc-check-ic" /> Nhập khẩu trực tiếp Lion King</li>
             <li><SafetyCertificateOutlined className="tc-check-ic" /> Hỗ trợ hồ sơ đấu thầu dự án</li>
-            <li><SafetyCertificateOutlined className="tc-check-ic" /> Bảo hành chính hãng 12-24 tháng</li>
-            <li><SafetyCertificateOutlined className="tc-check-ic" /> Hướng dẫn lắp đặt tận nơi</li>
+            <li><SafetyCertificateOutlined className="tc-check-ic" /> Bảo hành chính hãng 12 tháng</li>
+            <li><SafetyCertificateOutlined className="tc-check-ic" /> Hướng dẫn hỗ trợ lắp đặt</li>
           </ul>
         </div>
 
@@ -92,7 +92,7 @@ export function Footer() {
       {/* Bottom Legal Notice Bar */}
       <div className="tc-footer-bottom">
         <div className="tc-footer-bottom-inner">
-          <p>© 2016 – 2026 CÔNG TY TNHH THÀNH CÔNG VIỆT NAM. Hệ thống phân phối Còi Hú Báo Động & Thiết Bị PCCC độc quyền Lion King tại Việt Nam.</p>
+          <p>© 2016 – 2026 CÔNG TY TNHH THÀNH CÔNG VIỆT NAM. Nhà phân phối Còi Hú Báo Động & Thiết Bị PCCC độc quyền Lion King tại Việt Nam.</p>
           <p>Mã số doanh nghiệp: 0107552155 — Sở KH&ĐT Hà Nội cấp ngày 05/09/2016.</p>
         </div>
       </div>

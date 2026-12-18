@@ -8,6 +8,7 @@ import {
 } from "../../hooks/queries/customerQueries";
 import { getCachedCustomerCategories, findCategoryInTree } from "../../utils/categoriesCache";
 import { Seo } from "../../components/common/Seo";
+import { getProductPath } from "../../utils/slugUtils";
 
 export function SirenPage() {
   const { param, slug } = useParams();
@@ -136,31 +137,75 @@ export function SirenPage() {
     </section>
   );
 
+  const searchQuery = (searchParams.get("search") || "").trim();
   const displayTitle = categoryName || (activeCategorySlug !== "all" ? activeCategorySlug : "Danh sách sản phẩm");
-  const currentPath =
+  const basePath =
     activeCategorySlug && activeCategorySlug !== "all"
       ? `/san-pham/${activeCategorySlug}`
       : "/san-pham";
-  const origin = typeof window !== "undefined" ? window.location.origin : "https://coihubaodong.com";
-  const breadcrumbJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Trang chủ", item: `${origin}/` },
-      { "@type": "ListItem", position: 2, name: "Sản phẩm", item: `${origin}/san-pham` },
-      ...(activeCategorySlug && activeCategorySlug !== "all"
-        ? [{ "@type": "ListItem", position: 3, name: displayTitle, item: `${origin}${currentPath}` }]
-        : []),
-    ],
-  };
+  const canonicalPath =
+    isAllCategory && currentPage > 1 ? `${basePath}?page=${currentPage}` : basePath;
+  const pageTitleText = categoryName
+    ? categoryName
+    : activeCategorySlug !== "all"
+      ? displayTitle
+      : currentPage > 1
+        ? `Sản phẩm còi hú báo động - Trang ${currentPage}`
+        : "Sản phẩm còi hú báo động & Thiết bị PCCC";
+  const pageDescription = categoryName
+    ? `${categoryName} chính hãng Lion King tại Thành Công Việt Nam — đầy đủ CO/CQ, bảo hành 24 tháng, giao hàng toàn quốc. Hotline 0865.130.088.`
+    : "Danh mục còi hú báo động công suất lớn Lion King, còi báo xả lũ, thiết bị PCCC, máy thổi khí, đệm hơi cứu hộ chính hãng — Thành Công Việt Nam.";
+
+  const sirenJsonLd = useMemo(() => {
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://coihubaodong.com";
+    const graphs = [
+      {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name: pageTitleText,
+        description: pageDescription,
+        url: `${origin}${canonicalPath}`,
+        inLanguage: "vi-VN",
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Trang chủ", item: `${origin}/` },
+          { "@type": "ListItem", position: 2, name: "Sản phẩm", item: `${origin}/san-pham` },
+          ...(activeCategorySlug && activeCategorySlug !== "all"
+            ? [{ "@type": "ListItem", position: 3, name: displayTitle, item: `${origin}${basePath}` }]
+            : []),
+        ],
+      },
+    ];
+
+    if (products.length > 0) {
+      graphs.push({
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        name: pageTitleText,
+        numberOfItems: products.length,
+        itemListElement: products.slice(0, 12).map((item, idx) => ({
+          "@type": "ListItem",
+          position: idx + 1,
+          name: item.name,
+          url: `${origin}${getProductPath(item)}`,
+        })),
+      });
+    }
+
+    return graphs;
+  }, [pageTitleText, pageDescription, canonicalPath, activeCategorySlug, displayTitle, basePath, products]);
 
   return (
     <>
       <Seo
-        title={categoryName ? categoryName : activeCategorySlug !== "all" ? displayTitle : "Sản phẩm còi hú báo động"}
-        description="Danh mục còi hú báo động công suất lớn Lion King chính hãng cho thủy điện, quân đội, PCCC — Thành Công Việt Nam."
-        path={currentPath}
-        jsonLd={breadcrumbJsonLd}
+        title={searchQuery ? `Tìm kiếm: ${searchQuery}` : pageTitleText}
+        description={pageDescription}
+        path={canonicalPath}
+        noindex={Boolean(searchQuery)}
+        jsonLd={sirenJsonLd}
       />
       <ProductListingLayout
         pageTitle={displayTitle}

@@ -4,6 +4,7 @@ import { ProductListingLayout } from "../../components/common/customer/ProductLi
 import { SafetyCertificateOutlined, PhoneOutlined } from "@ant-design/icons";
 import { useCustomerProductsQuery } from "../../hooks/queries/customerQueries";
 import { Seo } from "../../components/common/Seo";
+import { getProductPath } from "../../utils/slugUtils";
 
 function isRescueMattressProduct(p) {
   const cat = (p.categoryName || "").toLowerCase();
@@ -56,12 +57,51 @@ export function AirMattressPage() {
     </div>
   );
 
+  const seoJsonLd = useMemo(() => {
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://coihubaodong.com";
+    return [
+      {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name: "Đệm hơi cứu hộ cứu nạn",
+        url: `${origin}/dem-hoi-cuu-ho-cuu-nan`,
+        description: "Đệm hơi cứu hộ cứu nạn PCCC & CNCH — Công ty TNHH Thành Công Việt Nam.",
+        inLanguage: "vi-VN",
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Trang chủ", item: `${origin}/` },
+          { "@type": "ListItem", position: 2, name: "Đệm hơi cứu hộ cứu nạn", item: `${origin}/dem-hoi-cuu-ho-cuu-nan` },
+        ],
+      },
+      ...(products.length > 0
+        ? [
+          {
+            "@context": "https://schema.org",
+            "@type": "ItemList",
+            name: "Đệm hơi cứu hộ cứu nạn",
+            itemListElement: products.slice(0, 12).map((item, idx) => ({
+              "@type": "ListItem",
+              position: idx + 1,
+              name: item.name,
+              url: `${origin}${getProductPath(item)}`,
+            })),
+          },
+        ]
+        : []),
+    ];
+  }, [products]);
+
   return (
     <>
       <Seo
         title="Đệm hơi cứu hộ cứu nạn"
         description="Đệm hơi cứu hộ cứu nạn PCCC & CNCH — Công ty TNHH Thành Công Việt Nam."
+        keywords="đệm hơi cứu hộ, đệm hơi cứu nạn nhà cao tầng, thiết bị CNCH PCCC"
         path="/dem-hoi-cuu-ho-cuu-nan"
+        jsonLd={seoJsonLd}
       />
       <ProductListingLayout
         pageTitle="Đệm hơi cứu hộ cứu nạn"

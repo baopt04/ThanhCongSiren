@@ -3,21 +3,24 @@
 
 <head>
   <meta charset="UTF-8" />
-  <link rel="icon" type="image/png" href="/logo.png" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="apple-touch-icon" href="/logo.png" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Thành Công Việt Nam | Còi hú báo động &amp; Thiết bị PCCC Lion King</title>
+  <title>Còi hú báo động &amp; Thiết bị PCCC Lion King | Thành Công Việt Nam</title>
   <meta name="description"
-    content="Công ty TNHH Thành Công Việt Nam — đại lý ủy quyền Lion King. Còi hú báo động công suất lớn, thiết bị PCCC, tủ điều khiển GSM/4G. Hotline 0865.130.088" />
-  <meta name="robots" content="index,follow" />
+    content="Công ty TNHH Thành Công Việt Nam — đại lý ủy quyền Lion King. Còi hú báo động công suất lớn, còi báo xả lũ, thiết bị PCCC, tủ điều khiển GSM/4G. Hotline 0865.130.088" />
+  <meta name="author" content="Công ty TNHH Thành Công Việt Nam" />
+  <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1" />
   <meta name="theme-color" content="#b91c1c" />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="vi_VN" />
   <meta property="og:site_name" content="Thành Công Việt Nam" />
-  <meta property="og:title" content="Thành Công Việt Nam | Còi hú báo động &amp; Thiết bị PCCC" />
+  <meta property="og:url" content="https://coihubaodong.com/" />
+  <meta property="og:title" content="Còi hú báo động &amp; Thiết bị PCCC Lion King | Thành Công Việt Nam" />
   <meta property="og:description"
-    content="Đại lý ủy quyền Lion King tại Việt Nam. Còi hú báo động, thiết bị PCCC &amp; CNCH. Hotline 0865.130.088" />
-  <!-- TODO: Xác nhận domain production chính thức (hiện đang cấu hình https://coihubaodong.com) -->
+    content="Đại lý ủy quyền Lion King tại Việt Nam. Còi hú báo động công suất lớn, thiết bị PCCC &amp; CNCH chính hãng CO/CQ. Hotline 0865.130.088" />
   <meta property="og:image" content="https://coihubaodong.com/logo.png" />
+  <meta property="og:image:alt" content="Thành Công Việt Nam — Còi hú báo động &amp; Thiết bị PCCC Lion King" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -83,17 +86,78 @@
   <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "Organization",
-        "name": "Công ty TNHH Thành Công Việt Nam",
-        "url": "https://coihubaodong.com",
-        "logo": "https://coihubaodong.com/logo.png",
-        "telephone": "+84865130088",
-        "email": "coihubaodong@gmail.com",
-        "address": {
-          "@type": "PostalAddress",
-          "addressLocality": "Hà Nội",
-          "addressCountry": "VN"
-        }
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://coihubaodong.com/#organization",
+            "name": "Công ty TNHH Thành Công Việt Nam",
+            "alternateName": "Thành Công Việt Nam",
+            "url": "https://coihubaodong.com",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://coihubaodong.com/logo.png"
+            },
+            "taxID": "0107552155",
+            "telephone": "+84865130088",
+            "email": "coihubaodongvn@gmail.com",
+            "address": {
+              "@type": "PostalAddress",
+              "streetAddress": "Số 9, Ngõ 68, Đường Phú Diễn, Phường Phú Diễn",
+              "addressLocality": "Bắc Từ Liêm, Hà Nội",
+              "addressRegion": "Hà Nội",
+              "addressCountry": "VN"
+            },
+            "contactPoint": [
+              {
+                "@type": "ContactPoint",
+                "telephone": "+84865130088",
+                "contactType": "sales",
+                "areaServed": "VN",
+                "availableLanguage": ["Vietnamese"]
+              }
+            ],
+            "sameAs": [
+              "https://www.facebook.com/pcccchchthanhcong"
+            ]
+          },
+          {
+            "@type": "LocalBusiness",
+            "@id": "https://coihubaodong.com/#localbusiness",
+            "name": "Công ty TNHH Thành Công Việt Nam",
+            "image": "https://coihubaodong.com/logo.png",
+            "url": "https://coihubaodong.com",
+            "telephone": "+84865130088",
+            "email": "coihubaodongvn@gmail.com",
+            "address": {
+              "@type": "PostalAddress",
+              "streetAddress": "Số 9, Ngõ 68, Đường Phú Diễn, Phường Phú Diễn",
+              "addressLocality": "Bắc Từ Liêm, Hà Nội",
+              "addressRegion": "Hà Nội",
+              "addressCountry": "VN"
+            },
+            "openingHoursSpecification": [
+              {
+                "@type": "OpeningHoursSpecification",
+                "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+                "opens": "08:00",
+                "closes": "17:30"
+              }
+            ],
+            "parentOrganization": {
+              "@id": "https://coihubaodong.com/#organization"
+            }
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://coihubaodong.com/#website",
+            "url": "https://coihubaodong.com",
+            "name": "Thành Công Việt Nam",
+            "inLanguage": "vi",
+            "publisher": {
+              "@id": "https://coihubaodong.com/#organization"
+            }
+          }
+        ]
       }
     </script>
 </head>

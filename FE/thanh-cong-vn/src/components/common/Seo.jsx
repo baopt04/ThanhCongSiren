@@ -15,6 +15,29 @@ function upsertMeta(attr, key, content) {
   el.setAttribute("content", content);
 }
 
+function removeMeta(attr, key) {
+  const el = document.head.querySelector(`meta[${attr}="${key}"]`);
+  if (el) el.remove();
+}
+
+function buildCanonicalHref(origin, path) {
+  const rawPath = path || (window.location.pathname + window.location.search);
+  const [pathnamePart, searchPart = ""] = rawPath.split("?");
+  const normalizedPath =
+    pathnamePart.length > 1 ? pathnamePart.replace(/\/+$/, "") : pathnamePart || "/";
+
+  if (!searchPart) {
+    return `${origin}${normalizedPath}`;
+  }
+
+  const params = new URLSearchParams(searchPart);
+  ["fbclid", "gclid", "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"].forEach(
+    (k) => params.delete(k)
+  );
+  const qs = params.toString();
+  return `${origin}${normalizedPath}${qs ? `?${qs}` : ""}`;
+}
+
 /**
  * Cập nhật title, meta SEO, Open Graph, canonical và JSON-LD structured data cho từng trang (SPA).
  */
@@ -26,31 +49,66 @@ export function Seo({
   type = "website",
   keywords = "",
   noindex = false,
+  publishedTime = "",
+  modifiedTime = "",
   jsonLd = null,
 }) {
   const jsonLdString = jsonLd ? JSON.stringify(jsonLd) : "";
 
   useEffect(() => {
     const origin = window.location.origin;
-    const fullTitle = title ? `${title} | ${SITE_NAME}` : SITE_NAME;
+    const trimmedTitle = title ? String(title).trim() : "";
+    const hasBrandSuffix =
+      trimmedTitle.toLowerCase().includes(SITE_NAME.toLowerCase());
+    const fullTitle = !trimmedTitle
+      ? SITE_NAME
+      : hasBrandSuffix
+        ? trimmedTitle
+        : `${trimmedTitle} | ${SITE_NAME}`;
+
     const ogImage = image.startsWith("http")
       ? image
       : `${origin}${image.startsWith("/") ? "" : "/"}${image}`;
-    const canonicalHref = `${origin}${path || window.location.pathname}`;
+    const canonicalHref = buildCanonicalHref(origin, path);
 
     document.title = fullTitle;
 
     upsertMeta("name", "description", description);
     if (keywords) {
       upsertMeta("name", "keywords", keywords);
+    } else {
+      removeMeta("name", "keywords");
     }
-    upsertMeta("name", "robots", noindex ? "noindex,nofollow" : "index,follow");
+
+    upsertMeta(
+      "name",
+      "robots",
+      noindex
+        ? "noindex,nofollow"
+        : "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1"
+    );
+
+    upsertMeta("property", "og:site_name", SITE_NAME);
     upsertMeta("property", "og:title", fullTitle);
     upsertMeta("property", "og:description", description);
     upsertMeta("property", "og:type", type);
     upsertMeta("property", "og:locale", "vi_VN");
     upsertMeta("property", "og:url", canonicalHref);
     upsertMeta("property", "og:image", ogImage);
+    upsertMeta("property", "og:image:alt", fullTitle);
+
+    if (type === "article" && publishedTime) {
+      upsertMeta("property", "article:published_time", publishedTime);
+    } else {
+      removeMeta("property", "article:published_time");
+    }
+
+    if (type === "article" && modifiedTime) {
+      upsertMeta("property", "article:modified_time", modifiedTime);
+    } else {
+      removeMeta("property", "article:modified_time");
+    }
+
     upsertMeta("name", "twitter:card", "summary_large_image");
     upsertMeta("name", "twitter:title", fullTitle);
     upsertMeta("name", "twitter:description", description);
@@ -83,7 +141,7 @@ export function Seo({
         activeLd.remove();
       }
     };
-  }, [title, description, path, image, type, keywords, noindex, jsonLdString]);
+  }, [title, description, path, image, type, keywords, noindex, publishedTime, modifiedTime, jsonLdString]);
 
   return null;
 }

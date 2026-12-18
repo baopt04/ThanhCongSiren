@@ -67,9 +67,9 @@ export const FastQuoteBanner = memo(function FastQuoteBanner() {
         <div className="tc-fast-quote-card">
           {/* Left Side: Title & Description */}
           <div className="tc-fast-quote-left">
-            <h3 className="tc-fast-quote-title">Cần báo giá nhanh?</h3>
+            <h2 className="tc-fast-quote-title">Cần báo giá nhanh?</h2>
             <p className="tc-fast-quote-desc">
-              Để lại số điện thoại, chúng tôi sẽ gọi lại trong giờ làm việc.
+              Để lại số điện thoại, chúng tôi sẽ gọi lại sau 15 phút.
             </p>
           </div>
 

@@ -334,5 +334,13 @@ body.mobile-menu-open .tc-zalo-chat-widget {
     align-items: center !important;
     justify-content: center !important;
   }
+
+  body.has-pd-sticky-bar .tc-zalo-chat-widget {
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  body.has-pd-sticky-bar .tc-floating-widget {
+    bottom: calc(130px + env(safe-area-inset-bottom, 0px)) !important;
+  }
 }
 

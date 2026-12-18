@@ -20,6 +20,7 @@
   gap: 32px;
 }
 
+.tc-footer-col .tc-footer-col-title,
 .tc-footer-col h4 {
   color: #ffffff;
   font-size: 14px;
@@ -31,6 +32,7 @@
   padding-bottom: 8px;
 }
 
+.tc-footer-col .tc-footer-col-title::after,
 .tc-footer-col h4::after {
   content: "";
   position: absolute;

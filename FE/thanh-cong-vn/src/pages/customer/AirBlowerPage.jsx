@@ -4,6 +4,7 @@ import { ProductListingLayout } from "../../components/common/customer/ProductLi
 import { SafetyCertificateOutlined, PhoneOutlined } from "@ant-design/icons";
 import { useCustomerProductsQuery } from "../../hooks/queries/customerQueries";
 import { Seo } from "../../components/common/Seo";
+import { getProductPath } from "../../utils/slugUtils";
 
 function isBlowerProduct(p) {
   const cat = (p.categoryName || "").toLowerCase();
@@ -58,12 +59,51 @@ export function AirBlowerPage() {
     </div>
   );
 
+  const seoJsonLd = useMemo(() => {
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://coihubaodong.com";
+    return [
+      {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name: "Máy thổi khí & quạt hút khói PCCC",
+        url: `${origin}/may-thoi-khi`,
+        description: "Máy thổi khí PCCC, quạt hút khói di động cho cảnh sát PCCC & CNCH — Thành Công Việt Nam.",
+        inLanguage: "vi-VN",
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Trang chủ", item: `${origin}/` },
+          { "@type": "ListItem", position: 2, name: "Máy thổi khí & Quạt hút khói", item: `${origin}/may-thoi-khi` },
+        ],
+      },
+      ...(products.length > 0
+        ? [
+          {
+            "@context": "https://schema.org",
+            "@type": "ItemList",
+            name: "Máy thổi khí & Quạt hút khói PCCC",
+            itemListElement: products.slice(0, 12).map((item, idx) => ({
+              "@type": "ListItem",
+              position: idx + 1,
+              name: item.name,
+              url: `${origin}${getProductPath(item)}`,
+            })),
+          },
+        ]
+        : []),
+    ];
+  }, [products]);
+
   return (
     <>
       <Seo
         title="Máy thổi khí & quạt hút khói PCCC"
         description="Máy thổi khí PCCC, quạt hút khói di động cho cảnh sát PCCC & CNCH — Thành Công Việt Nam."
+        keywords="máy thổi khí PCCC, quạt hút khói di động, quạt hút khói chữa cháy, thiết bị CNCH"
         path="/may-thoi-khi"
+        jsonLd={seoJsonLd}
       />
       <ProductListingLayout
         pageTitle="Máy thổi khí & Quạt hút khói"
