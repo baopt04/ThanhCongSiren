@@ -15,6 +15,7 @@ import { saveAdminAuth, isAdminAuthenticated } from "../../utils/auth";
 import { prefetchAdminCoreData } from "../../hooks/queries/adminQueries";
 import { preloadAdminShellChunks } from "../../utils/preloadAdminChunks";
 import adminLogo from "../../assets/logo.webp";
+import { Seo } from "../../components/common/Seo";
 import "./AdminLoginPage.css";
 
 export function AdminLoginPage() {
@@ -96,6 +97,11 @@ export function AdminLoginPage() {
 
   return (
     <div className="admin-login-page">
+      <Seo
+        title="Đăng nhập quản trị"
+        description="Trang đăng nhập hệ thống quản trị Thành Công Việt Nam."
+        noindex
+      />
       <div className="admin-login-card">
         {/* Header */}
         <div className="admin-login-header">

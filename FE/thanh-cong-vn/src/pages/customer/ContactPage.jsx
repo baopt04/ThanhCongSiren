@@ -90,12 +90,34 @@ export function ContactPage() {
     }
   };
 
+  const origin = typeof window !== "undefined" ? window.location.origin : "https://coihubaodong.com";
+  const contactJsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "ContactPage",
+      name: "Liên hệ báo giá | Thành Công Việt Nam",
+      url: `${origin}/lien-he`,
+      description: "Liên hệ Công ty TNHH Thành Công Việt Nam — hotline 0865.130.088, email coihubaodong@gmail.com.",
+      inLanguage: "vi-VN",
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Trang chủ", item: `${origin}/` },
+        { "@type": "ListItem", position: 2, name: "Liên hệ", item: `${origin}/lien-he` },
+      ],
+    },
+  ];
+
   return (
     <div className="contact-page-clean">
       <Seo
         title="Liên hệ báo giá"
         description="Liên hệ Công ty TNHH Thành Công Việt Nam — hotline 0865.130.088, email coihubaodong@gmail.com."
+        keywords="liên hệ Thành Công Việt Nam, báo giá còi hú báo động, hotline 0865130088"
         path="/lien-he"
+        jsonLd={contactJsonLd}
       />
       {/* 1. Breadcrumb */}
       <nav className="contact-nav-breadcrumb" aria-label="breadcrumb">
@@ -371,23 +393,24 @@ export function ContactPage() {
         </div>
 
         {/* 5. Ba cam kết dịch vụ */}
-        <div className="contact-trust-row">
+        <section className="contact-trust-row" aria-label="Cam kết dịch vụ Thành Công Việt Nam">
+          <h2 className="tc-sr-only">Cam kết dịch vụ</h2>
           <div className="contact-trust-box">
             <div className="contact-trust-num">01</div>
-            <h4>Phản Hồi Nhanh 15 Phút</h4>
+            <h3>Phản Hồi Nhanh 15 Phút</h3>
             <p>Tiếp nhận và tư vấn thông số kỹ thuật, phương án âm lượng còi hú kịp thời cho dự án.</p>
           </div>
           <div className="contact-trust-box">
             <div className="contact-trust-num">02</div>
-            <h4>100% Chính Hãng Lion King</h4>
+            <h3>100% Chính Hãng Lion King</h3>
             <p>Cung cấp đầy đủ chứng chỉ nguồn gốc (CO) và chất lượng (CQ), hỗ trợ pháp lý đấu thầu.</p>
           </div>
           <div className="contact-trust-box">
             <div className="contact-trust-num">03</div>
-            <h4>Lắp Đặt & Bảo Hành Toàn Quốc</h4>
+            <h3>Lắp Đặt & Bảo Hành Toàn Quốc</h3>
             <p>Kỹ sư hướng dẫn lắp đặt tận nơi, bảo hành 12-24 tháng và bảo dưỡng định kỳ dài hạn.</p>
           </div>
-        </div>
+        </section>
       </div>
     </div>
   );

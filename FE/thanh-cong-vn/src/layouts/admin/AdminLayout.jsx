@@ -22,6 +22,7 @@ import { clearAuth, getAdminUser } from "../../utils/auth";
 import { RouteSkeleton } from "../../components/common/RouteSkeleton";
 import { clearAdminQueryCache, prefetchAdminCoreData } from "../../hooks/queries/adminQueries";
 import { preloadAdminChunk, preloadAdminRoute } from "../../utils/preloadAdminChunks";
+import { Seo } from "../../components/common/Seo";
 import adminLogo from "../../assets/logo.webp";
 import "./AdminLayout.css";
 
@@ -194,6 +195,11 @@ export function AdminLayout() {
         },
       }}
     >
+      <Seo
+        title="Hệ thống quản trị"
+        description="Trang quản trị nội bộ Thành Công Việt Nam."
+        noindex
+      />
       <Layout
         className={`admin-layout ${isMobile ? "is-mobile" : "is-desktop"} ${mobileOpen ? "is-sider-open" : ""}`}
       >

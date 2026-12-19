@@ -520,6 +520,7 @@
   font-size: 16px;
 }
 
+.tc-widget-header h2,
 .tc-widget-header h3 {
   font-size: 14px;
   font-weight: 800;
@@ -632,6 +633,7 @@
   gap: 10px;
 }
 
+.tc-cta-inner h2,
 .tc-cta-inner h4 {
   margin: 0;
   font-size: 16px;

@@ -461,6 +461,7 @@
   font-family: monospace;
 }
 
+.about-factor-header-clean h3,
 .about-factor-header-clean h4 {
   font-size: 14px;
   font-weight: 700;

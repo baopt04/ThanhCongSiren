@@ -1,10 +1,11 @@
-import { BrowserRouter, Routes, Route, useParams } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useParams, Link } from "react-router-dom";
 import { useState, useEffect, lazy, Suspense } from "react";
 import { getCachedCustomerCategories } from "../utils/categoriesCache";
 import { ScrollToTop } from "../components/common/ScrollToTop";
 import { MainLayout } from "../layouts/customer/MainLayout";
 import { RouteSkeleton, CustomerDetailSkeleton } from "../components/common/RouteSkeleton";
 import { PrivateRoute } from "../components/common/PrivateRoute";
+import { Seo } from "../components/common/Seo";
 import { HomePage } from "../pages/customer/HomePage";
 const SirenPage = lazy(() =>
   import("../pages/customer/SirenPage").then((m) => ({ default: m.SirenPage || m.default }))
@@ -186,6 +187,63 @@ function LazyPage({ children }) {
   );
 }
 
+function NotFoundPage() {
+  return (
+    <section
+      style={{
+        maxWidth: 680,
+        margin: "48px auto",
+        padding: "40px 24px",
+        textAlign: "center",
+        background: "#ffffff",
+        borderRadius: 12,
+        border: "1px solid #e5e7eb",
+      }}
+    >
+      <Seo
+        title="Không tìm thấy trang (404)"
+        description="Trang bạn đang tìm kiếm không tồn tại hoặc đã được di chuyển — Thành Công Việt Nam."
+        noindex
+      />
+      <p style={{ fontSize: 56, fontWeight: 800, color: "#b91c1c", margin: "0 0 8px" }}>404</p>
+      <h1 style={{ fontSize: 24, fontWeight: 700, color: "#111827", margin: "0 0 12px" }}>
+        Không tìm thấy trang bạn yêu cầu
+      </h1>
+      <p style={{ color: "#4b5563", margin: "0 0 24px", lineHeight: 1.6 }}>
+        Đường dẫn có thể đã thay đổi hoặc không còn tồn tại. Vui lòng quay lại trang chủ hoặc xem danh mục sản phẩm chính hãng Lion King.
+      </p>
+      <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
+        <Link
+          to="/"
+          style={{
+            padding: "10px 20px",
+            background: "#b91c1c",
+            color: "#ffffff",
+            borderRadius: 8,
+            fontWeight: 600,
+            textDecoration: "none",
+          }}
+        >
+          Về trang chủ
+        </Link>
+        <Link
+          to="/san-pham"
+          style={{
+            padding: "10px 20px",
+            background: "#f3f4f6",
+            color: "#111827",
+            borderRadius: 8,
+            fontWeight: 600,
+            textDecoration: "none",
+          }}
+        >
+          Xem tất cả sản phẩm
+        </Link>
+      </div>
+    </section>
+  );
+}
+
 export function AppRouter() {
   return (
     <BrowserRouter>
@@ -209,6 +267,7 @@ export function AppRouter() {
           <Route path="/dang-ky" element={<RegisterPage />} />
           <Route path="/tai-khoan" element={<AccountPage />} />
           <Route path="/tai-khoan/:tab" element={<AccountPage />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Route>
 
         <Route

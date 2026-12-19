@@ -107,8 +107,8 @@ export function MainLayout() {
               target="_blank"
               rel="noreferrer"
               className="tc-zalo-chat-launcher"
-              title="Chat Zalo"
-              aria-label="Chat Zalo 1"
+              title="Chat Zalo tư vấn nhanh"
+              aria-label="Chat Zalo tư vấn nhanh"
               onClick={() => setChatOpen(true)}
             >
               <span className="tc-zalo-chat-icon" aria-hidden="true">

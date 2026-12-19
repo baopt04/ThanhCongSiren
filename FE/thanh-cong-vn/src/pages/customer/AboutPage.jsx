@@ -105,12 +105,35 @@ const coreValues = [
 ];
 
 export function AboutPage() {
+  const origin = typeof window !== "undefined" ? window.location.origin : "https://coihubaodong.com";
+  const aboutJsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "AboutPage",
+      name: "Giới thiệu Công ty TNHH Thành Công Việt Nam",
+      url: `${origin}/gioi-thieu`,
+      description:
+        "Công ty TNHH Thành Công Việt Nam — đại lý ủy quyền Lion King từ 2016, chuyên cung cấp còi hú báo động công suất lớn và thiết bị PCCC.",
+      inLanguage: "vi-VN",
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Trang chủ", item: `${origin}/` },
+        { "@type": "ListItem", position: 2, name: "Giới thiệu", item: `${origin}/gioi-thieu` },
+      ],
+    },
+  ];
+
   return (
     <div className="about-page-clean">
       <Seo
         title="Giới thiệu Công ty TNHH Thành Công Việt Nam"
         description="Công ty TNHH Thành Công Việt Nam — đại lý ủy quyền Lion King từ 2016, chuyên cung cấp còi hú báo động công suất lớn và thiết bị PCCC."
+        keywords="Công ty TNHH Thành Công Việt Nam, đại lý Lion King Việt Nam, còi hú báo động chính hãng"
         path="/gioi-thieu"
+        jsonLd={aboutJsonLd}
       />
       {/* 1. Breadcrumb */}
       <nav className="about-nav-breadcrumb" aria-label="breadcrumb">
@@ -287,7 +310,7 @@ export function AboutPage() {
               <div key={val.num} className="about-factor-card-clean">
                 <div className="about-factor-header-clean">
                   <span className="about-factor-num-clean">{val.num}</span>
-                  <h4>{val.title}</h4>
+                  <h3>{val.title}</h3>
                 </div>
                 <p>{val.desc}</p>
               </div>

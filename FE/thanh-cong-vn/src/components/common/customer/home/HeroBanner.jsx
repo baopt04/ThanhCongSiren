@@ -11,17 +11,17 @@ const banners = [
   {
     src: banner1,
     srcMobile: banner1Mobile,
-    alt: "Còi hú báo động Thành Công Việt Nam - Banner 1",
+    alt: "Còi hú báo động công suất lớn Lion King chính hãng - Thành Công Việt Nam",
   },
   {
     src: banner2,
     srcMobile: banner2Mobile,
-    alt: "Còi hú báo động Thành Công Việt Nam - Banner 2",
+    alt: "Hệ thống còi báo xả lũ thủy điện và tủ điều khiển GSM 4G tự động",
   },
   {
     src: banner3,
     srcMobile: banner3Mobile,
-    alt: "Còi hú báo động Thành Công Việt Nam - Banner 3",
+    alt: "Thiết bị báo cháy, máy thổi khí và đệm hơi cứu hộ cứu nạn PCCC",
   },
 ];
 

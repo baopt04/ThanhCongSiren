@@ -35,7 +35,10 @@ export function SirenPage() {
       : res?.data || res?.result || res?.content || [];
   }, [res]);
 
-  const products = isAllCategory && Array.isArray(rawList) ? rawList : [];
+  const products = useMemo(
+    () => (isAllCategory && Array.isArray(rawList) ? rawList : []),
+    [isAllCategory, rawList]
+  );
 
   const pagination = useMemo(() => {
     if (res?.pagination) {
@@ -63,19 +66,19 @@ export function SirenPage() {
 
   // Tải tên danh mục để hiển thị breadcrumb và title thân thiện
   useEffect(() => {
-    if (activeCategorySlug && activeCategorySlug !== "all") {
-      getCachedCustomerCategories()
-        .then((treeRes) => {
-          const raw = treeRes?.data || treeRes?.result || treeRes || [];
-          const found = findCategoryInTree(Array.isArray(raw) ? raw : [], activeCategorySlug);
-          if (found?.name) {
-            setCategoryName(found.name);
-          }
-        })
-        .catch(() => { });
-    } else {
-      setCategoryName("");
-    }
+    if (!activeCategorySlug || activeCategorySlug === "all") return undefined;
+    let active = true;
+    getCachedCustomerCategories()
+      .then((treeRes) => {
+        if (!active) return;
+        const raw = treeRes?.data || treeRes?.result || treeRes || [];
+        const found = findCategoryInTree(Array.isArray(raw) ? raw : [], activeCategorySlug);
+        setCategoryName(found?.name || "");
+      })
+      .catch(() => { });
+    return () => {
+      active = false;
+    };
   }, [activeCategorySlug]);
 
   const handlePageChange = (newPage) => {
@@ -137,23 +140,24 @@ export function SirenPage() {
     </section>
   );
 
+  const resolvedCategoryName = activeCategorySlug && activeCategorySlug !== "all" ? categoryName : "";
   const searchQuery = (searchParams.get("search") || "").trim();
-  const displayTitle = categoryName || (activeCategorySlug !== "all" ? activeCategorySlug : "Danh sách sản phẩm");
+  const displayTitle = resolvedCategoryName || (activeCategorySlug !== "all" ? activeCategorySlug : "Danh sách sản phẩm");
   const basePath =
     activeCategorySlug && activeCategorySlug !== "all"
       ? `/san-pham/${activeCategorySlug}`
       : "/san-pham";
   const canonicalPath =
     isAllCategory && currentPage > 1 ? `${basePath}?page=${currentPage}` : basePath;
-  const pageTitleText = categoryName
-    ? categoryName
+  const pageTitleText = resolvedCategoryName
+    ? resolvedCategoryName
     : activeCategorySlug !== "all"
       ? displayTitle
       : currentPage > 1
         ? `Sản phẩm còi hú báo động - Trang ${currentPage}`
         : "Sản phẩm còi hú báo động & Thiết bị PCCC";
-  const pageDescription = categoryName
-    ? `${categoryName} chính hãng Lion King tại Thành Công Việt Nam — đầy đủ CO/CQ, bảo hành 24 tháng, giao hàng toàn quốc. Hotline 0865.130.088.`
+  const pageDescription = resolvedCategoryName
+    ? `${resolvedCategoryName} chính hãng Lion King tại Thành Công Việt Nam — đầy đủ CO/CQ, bảo hành 24 tháng, giao hàng toàn quốc. Hotline 0865.130.088.`
     : "Danh mục còi hú báo động công suất lớn Lion King, còi báo xả lũ, thiết bị PCCC, máy thổi khí, đệm hơi cứu hộ chính hãng — Thành Công Việt Nam.";
 
   const sirenJsonLd = useMemo(() => {
@@ -213,7 +217,7 @@ export function SirenPage() {
           { label: "Trang chủ", path: "/" },
           { label: "Sản phẩm", path: "/san-pham" },
           ...(activeCategorySlug && activeCategorySlug !== "all"
-            ? [{ label: categoryName || activeCategorySlug, path: null }]
+            ? [{ label: resolvedCategoryName || activeCategorySlug, path: null }]
             : []),
         ]}
         defaultCategoryId={activeCategorySlug}

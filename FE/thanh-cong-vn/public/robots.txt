@@ -6,5 +6,6 @@ Disallow: /tai-khoan
 Disallow: /gio-hang
 Disallow: /dang-nhap
 Disallow: /dang-ky
+Disallow: /*?search=*
 
 Sitemap: https://coihubaodong.com/sitemap.xml

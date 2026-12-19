@@ -447,7 +447,7 @@ export default function News() {
             {/* Widget 1: Hotline Tư Vấn Kỹ Thuật 24/7 */}
             <div className="tc-widget-box tc-widget-hotline">
               <div className="tc-widget-header">
-                <h3>TƯ VẤN KỸ THUẬT & DỰ ÁN</h3>
+                <h2>TƯ VẤN KỸ THUẬT & DỰ ÁN</h2>
               </div>
               <div className="tc-widget-body">
                 <p className="tc-hotline-desc">
@@ -465,7 +465,7 @@ export default function News() {
             <div className="tc-widget-box tc-widget-trust">
               <div className="tc-widget-header">
                 <SafetyCertificateOutlined className="tc-widget-icon" />
-                <h3>CAM KẾT CHẤT LƯỢNG</h3>
+                <h2>CAM KẾT CHẤT LƯỢNG</h2>
               </div>
               <ul className="tc-trust-list">
                 <li>
@@ -490,7 +490,7 @@ export default function News() {
             {/* Widget 3: Nút yêu cầu tư vấn nhanh */}
             <div className="tc-widget-cta-banner">
               <div className="tc-cta-inner">
-                <h4>Cần Báo Giá Trọn Gói Dự Án?</h4>
+                <h2>Cần Báo Giá Trọn Gói Dự Án?</h2>
                 <p>Gửi yêu cầu để nhận dự toán chi tiết và bản vẽ nguyên lý trong 15 phút.</p>
                 <Link to="/lien-he" className="tc-cta-btn">
                   <MessageOutlined />

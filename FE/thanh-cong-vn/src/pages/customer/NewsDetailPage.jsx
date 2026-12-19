@@ -43,6 +43,8 @@ function mapPost(found) {
     title: found.title,
     category: found.categoryNews?.[0]?.name || "Tin tức & Kiến thức PCCC",
     date: formatPubDate(found.publishedAt),
+    publishedAt: found.publishedAt || found.createdAt || "",
+    updatedAt: found.updatedAt || found.publishedAt || found.createdAt || "",
     author: "Ban Kỹ Thuật — Thành Công VN",
     thumbnail: found.thumbnailUrl || "",
     excerpt: found.excerpt || "",
@@ -257,13 +259,20 @@ export function NewsDetailPage() {
 
   const origin = typeof window !== "undefined" ? window.location.origin : "https://coihubaodong.com";
   const articlePath = `/tin-tuc/${article.slug || slug}`;
+  const plainBody = (article.contentHtml || "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const cleanArticleDesc = (article.excerpt || plainBody || article.title || "").slice(0, 160);
   const articleJsonLd = [
     {
       "@context": "https://schema.org",
       "@type": "NewsArticle",
       headline: article.title,
-      description: article.excerpt || article.title,
+      description: cleanArticleDesc,
       image: article.thumbnail ? [article.thumbnail] : [`${origin}/logo.png`],
+      ...(article.publishedAt ? { datePublished: article.publishedAt } : {}),
+      ...(article.updatedAt ? { dateModified: article.updatedAt } : {}),
       author: {
         "@type": "Organization",
         name: "Công ty TNHH Thành Công Việt Nam",
@@ -274,6 +283,7 @@ export function NewsDetailPage() {
         logo: { "@type": "ImageObject", url: `${origin}/logo.png` },
       },
       mainEntityOfPage: `${origin}${articlePath}`,
+      inLanguage: "vi-VN",
     },
     {
       "@context": "https://schema.org",
@@ -290,10 +300,12 @@ export function NewsDetailPage() {
     <div className="news-detail-page">
       <Seo
         title={article.title}
-        description={article.excerpt || article.title}
+        description={cleanArticleDesc}
         image={article.thumbnail || undefined}
         path={articlePath}
         type="article"
+        publishedTime={article.publishedAt || undefined}
+        modifiedTime={article.updatedAt || undefined}
         jsonLd={articleJsonLd}
       />
 
@@ -461,7 +473,7 @@ export function NewsDetailPage() {
               </div>
               <div className="news-author-info">
                 <div className="news-author-badge">Đơn vị biên soạn & Kiểm duyệt chuyên ngành</div>
-                <h4 className="news-author-name">{article.author}</h4>
+                <p className="news-author-name">{article.author}</p>
                 <p className="news-author-desc">
                   Đội ngũ chuyên gia kỹ sư Công Ty TNHH Thành Công Việt Nam chuyên tư vấn giải pháp còi hú báo động cỡ lớn, hệ thống cảnh báo xả lũ, trạm truyền thanh thông minh và thiết bị PCCC chuyên dụng đạt chuẩn kiểm định. Mọi hỗ trợ kỹ thuật hoặc yêu cầu tài liệu xin liên hệ hotline:{" "}
                   <a href="tel:0865130088">0865.130.088</a>.
@@ -473,7 +485,7 @@ export function NewsDetailPage() {
             <div className="news-article-cta-box">
               <div className="news-cta-content">
                 <span className="news-cta-badge">TƯ VẤN KỸ THUẬT & DỰ TOÁN</span>
-                <h3 className="news-cta-title">Cần Tư Vấn Giải Pháp Phù Hợp Cho Dự Án Của Bạn?</h3>
+                <h2 className="news-cta-title">Cần Tư Vấn Giải Pháp Phù Hợp Cho Dự Án Của Bạn?</h2>
                 <p className="news-cta-desc">
                   Liên hệ kỹ sư Thành Công Việt Nam để nhận sơ đồ nguyên lý lắp đặt, hồ sơ CO/CQ chính hãng và bảng dự toán chiết khấu cao cho nhà thầu & chủ đầu tư.
                 </p>
@@ -548,7 +560,7 @@ export function NewsDetailPage() {
           <aside className="news-article-sidebar">
             {related.length > 0 && (
               <div className="news-sidebar-widget">
-                <h3 className="news-widget-title">Bài Viết Mới Nhất</h3>
+                <h2 className="news-widget-title">Bài Viết Mới Nhất</h2>
                 <div className="news-sidebar-list">
                   {related.slice(0, 5).map((item) => (
                     <Link
@@ -572,7 +584,7 @@ export function NewsDetailPage() {
                         {item.date && (
                           <span className="news-sidebar-date">{item.date}</span>
                         )}
-                        <h4>{item.title}</h4>
+                        <h3>{item.title}</h3>
                       </div>
                     </Link>
                   ))}
@@ -582,7 +594,7 @@ export function NewsDetailPage() {
 
             <div className="news-sidebar-banner">
               <span className="news-banner-badge">HỖ TRỢ 24/7</span>
-              <h4>Đại Lý Ủy Quyền Lion King Tại Việt Nam</h4>
+              <h2>Đại Lý Ủy Quyền Lion King Tại Việt Nam</h2>
               <p>
                 Đầy đủ CO/CQ, bảo hành chính hãng, tư vấn hồ sơ thầu & tiêu chuẩn PCCC công trình.
               </p>
@@ -598,7 +610,7 @@ export function NewsDetailPage() {
         {related.length > 0 && (
           <section className="news-related-section">
             <div className="news-related-header">
-              <h3>Tin Tức & Kiến Thức Liên Quan</h3>
+              <h2>Tin Tức & Kiến Thức Liên Quan</h2>
               <Link to={backNewsUrl} className="news-related-all">
                 Xem tất cả tin tức →
               </Link>
@@ -632,7 +644,7 @@ export function NewsDetailPage() {
                         </span>
                       )}
                     </div>
-                    <h4>{item.title}</h4>
+                    <h3>{item.title}</h3>
                     <span className="news-related-read">Đọc tiếp →</span>
                   </div>
                 </Link>

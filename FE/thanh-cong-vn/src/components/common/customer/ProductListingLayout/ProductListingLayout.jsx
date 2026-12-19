@@ -332,7 +332,7 @@ export function ProductListingLayout({
           </div>
 
           {/* CỘT PHẢI: NỘI DUNG & LƯỚI SẢN PHẨM */}
-          <main className="tc-listing-main-col">
+          <div className="tc-listing-main-col">
             <h1 className="tc-listing-page-title">{pageTitle}</h1>
 
             <div className="tc-listing-mobile-filters">
@@ -412,7 +412,7 @@ export function ProductListingLayout({
                 {guideCard}
               </div>
             )}
-          </main>
+          </div>
 
         </div>
       </div>

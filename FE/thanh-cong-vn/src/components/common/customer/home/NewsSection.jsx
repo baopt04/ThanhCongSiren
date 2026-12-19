@@ -160,11 +160,11 @@ export const NewsSection = memo(function NewsSection() {
                 </Link>
 
                 <div className="tc-news-side-info">
-                  <h4 className="tc-news-side-title">
+                  <h3 className="tc-news-side-title">
                     <Link to={`/tin-tuc/${post.slug || post.id}`} onClick={() => startFaviconSpinner()}>
                       {post.title}
                     </Link>
-                  </h4>
+                  </h3>
                 </div>
               </div>
             ))}
