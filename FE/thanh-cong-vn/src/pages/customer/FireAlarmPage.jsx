@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ProductListingLayout } from "../../components/common/customer/ProductListingLayout/ProductListingLayout";
 import { SafetyCertificateOutlined, PhoneOutlined } from "@ant-design/icons";
-import { useCustomerProductsQuery } from "../../hooks/queries/customerQueries";
+import { useAllCustomerProductsQuery } from "../../hooks/queries/customerQueries";
 import { Seo } from "../../components/common/Seo";
 import { getProductPath } from "../../utils/slugUtils";
 
@@ -34,7 +34,7 @@ export function FireAlarmPage() {
   const [searchParams] = useSearchParams();
   const typeParam = searchParams.get("type") || "all";
 
-  const { data: res, isLoading: loading } = useCustomerProductsQuery(0, 50);
+  const { data: res, isLoading: loading } = useAllCustomerProductsQuery();
 
   const products = useMemo(() => {
     const rawList = Array.isArray(res)

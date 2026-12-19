@@ -2,10 +2,12 @@ import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { queryClient } from "../../config/queryClient";
 import {
   getAllProductsForCustomer,
+  getAllProductsComplete,
   getByProductForCategeroy,
   detailProductForId,
   categorySections,
   searchCategoryBySlug,
+  searchProducts,
 } from "../../services/customer/CustomerProductService";
 import { getAllCategoriesForCustomer } from "../../services/customer/CustomerCategoryService";
 import { getAllPostsForCustomer } from "../../services/customer/CustomerPostService";
@@ -100,6 +102,103 @@ export function useCustomerProductsQuery(page = 0, size = 12, options = {}) {
     placeholderData: keepPreviousData, // Giữ trang cũ hiển thị mượt mà khi đổi trang
     ...options,
   });
+}
+
+export const ALL_PRODUCTS_COMPLETE_KEY = ["customer", "products", "all-complete"];
+
+export function useAllCustomerProductsQuery(options = {}) {
+  return useQuery({
+    queryKey: ALL_PRODUCTS_COMPLETE_KEY,
+    queryFn: () => getAllProductsComplete({ size: 50 }),
+    staleTime: 5 * 60 * 1000,
+    gcTime: 20 * 60 * 1000,
+    ...options,
+  });
+}
+
+export function isAllProductsCacheFresh() {
+  const data = queryClient.getQueryData(ALL_PRODUCTS_COMPLETE_KEY);
+  const state = queryClient.getQueryState(ALL_PRODUCTS_COMPLETE_KEY);
+  if (!data || !state || state.isInvalidated) return false;
+  return Date.now() - (state.dataUpdatedAt || 0) < 5 * 60 * 1000;
+}
+
+export function prefetchAllCustomerProducts() {
+  return queryClient.prefetchQuery({
+    queryKey: ALL_PRODUCTS_COMPLETE_KEY,
+    queryFn: () => getAllProductsComplete({ size: 50 }),
+    staleTime: 5 * 60 * 1000,
+    gcTime: 20 * 60 * 1000,
+  });
+}
+
+function normalizeSearchText(str) {
+  return String(str || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[đĐ]/g, "d")
+    .replace(/[^a-z0-9\s-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Tìm kiếm tức thì (0ms) trên toàn bộ danh sách sản phẩm đã có trong RAM cache
+ * (hỗ trợ tìm không dấu, tìm theo mã model dù có hay không có dấu gạch ngang).
+ */
+export function searchProductsLocalFromCache(keyword) {
+  const normQuery = normalizeSearchText(keyword);
+  if (!normQuery) return [];
+  const compactQuery = normQuery.replace(/[-\s]/g, "");
+  const tokens = normQuery.split(/[\s-]+/).filter(Boolean);
+
+  const cachedEntries = [
+    [ALL_PRODUCTS_COMPLETE_KEY, queryClient.getQueryData(ALL_PRODUCTS_COMPLETE_KEY)],
+    ...queryClient.getQueriesData({ queryKey: ["customer", "home-sections"] }),
+    ...queryClient.getQueriesData({ queryKey: ["customer", "products"] }),
+    ...queryClient.getQueriesData({ queryKey: ["customer", "search"] }),
+  ];
+
+  const byId = new Map();
+  for (const [, data] of cachedEntries) {
+    const list = extractProductsFromCachedData(data);
+    for (const item of list) {
+      if (!item || typeof item !== "object" || item.isActive === 0) continue;
+      const key = item.id ?? item.slug ?? item.name;
+      if (key && !byId.has(key)) {
+        byId.set(key, item);
+      }
+    }
+  }
+
+  const scored = [];
+  for (const item of byId.values()) {
+    const hayRaw = `${item.name || ""} ${item.sku || ""} ${item.categoryName || ""} ${item.slug || ""}`;
+    const normHay = normalizeSearchText(hayRaw);
+    const compactHay = normHay.replace(/[-\s]/g, "");
+    const normName = normalizeSearchText(item.name || "");
+    const compactName = normName.replace(/[-\s]/g, "");
+
+    const matchesAllTokens =
+      tokens.length > 0 &&
+      tokens.every((t) => normHay.includes(t) || compactHay.includes(t));
+    if (!matchesAllTokens && !compactHay.includes(compactQuery)) {
+      continue;
+    }
+
+    let score = 0;
+    if (normName === normQuery || compactName === compactQuery) score += 100;
+    else if (compactName.includes(compactQuery)) score += 60;
+    else if (normName.includes(normQuery)) score += 50;
+    if (tokens.every((t) => normName.includes(t))) score += 30;
+    score += tokens.length * 5;
+
+    scored.push({ item, score });
+  }
+
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, 12).map((s) => s.item);
 }
 
 export function prefetchCustomerProductsPage(page, size = 12) {
@@ -233,13 +332,29 @@ function normalizeProductPreview(item) {
   };
 }
 
+function normalizeCompactSlug(value) {
+  return toSlug(value).replace(/-/g, "");
+}
+
+function isProductSlugMatch(item, target) {
+  if (!item || typeof item !== "object" || !target) return false;
+  const normalizedTarget = toSlug(target) || String(target).toLowerCase();
+  const compactTarget = normalizedTarget.replace(/-/g, "");
+  return (
+    String(item.id) === String(target) ||
+    item.slug === target ||
+    (item.slug && item.slug.replace(/-/g, "") === compactTarget) ||
+    (item.name && toSlug(item.name) === normalizedTarget) ||
+    (item.name && normalizeCompactSlug(item.name) === compactTarget)
+  );
+}
+
 /**
  * Tìm nhanh dữ liệu cơ bản của sản phẩm từ cache danh sách / trang chủ / tìm kiếm
  * để hiển thị tức thì (0ms) trong lúc API /detail đang tải thông số & mô tả chi tiết.
  */
 export function findProductInQueryCache(productIdOrSlug) {
   if (!productIdOrSlug) return undefined;
-  const target = String(productIdOrSlug);
 
   const cachedEntries = [
     ...queryClient.getQueriesData({ queryKey: ["customer", "products"] }),
@@ -250,12 +365,7 @@ export function findProductInQueryCache(productIdOrSlug) {
   for (const [, data] of cachedEntries) {
     const list = extractProductsFromCachedData(data);
     for (const item of list) {
-      if (!item || typeof item !== "object") continue;
-      if (
-        String(item.id) === target ||
-        item.slug === target ||
-        (item.name && toSlug(item.name) === target)
-      ) {
+      if (isProductSlugMatch(item, productIdOrSlug)) {
         return normalizeProductPreview(item);
       }
     }
@@ -281,21 +391,89 @@ function syncProductDetailAliases(detailData, requestedKey) {
   });
 }
 
+async function resolveProductIdFromCatalog(productIdOrSlug, previewFallback) {
+  const fromPreview = previewFallback?.id || findProductInQueryCache(productIdOrSlug)?.id;
+  if (fromPreview && String(fromPreview) !== String(productIdOrSlug)) {
+    return fromPreview;
+  }
+
+  // Quét danh sách sản phẩm phân trang để đối chiếu slug / tên sản phẩm (kể cả khác dấu '-')
+  let page = 0;
+  let totalPages = 1;
+  while (page < totalPages && page < 10) {
+    const res = await getAllProductsForCustomer({ page, size: 50 });
+    const list = extractProductsFromCachedData(res);
+    const matched = list.find((item) => isProductSlugMatch(item, productIdOrSlug));
+    if (matched?.id) {
+      return matched.id;
+    }
+    const pTotal = res?.pagination?.totalPages;
+    totalPages = typeof pTotal === "number" && pTotal > 0 ? pTotal : 1;
+    if (list.length === 0) break;
+    page += 1;
+  }
+
+  // Fallback cuối: thử tìm theo mã model/SKU ở phần cuối slug (vd: lk-jdl480)
+  const parts = String(productIdOrSlug).split("-").filter(Boolean);
+  const tailKeyword = parts.length >= 2 ? parts.slice(-2).join("-") : parts[0];
+  if (tailKeyword) {
+    try {
+      const searchRes = await searchProducts(tailKeyword);
+      const searchList = extractProductsFromCachedData(searchRes);
+      const matched = searchList.find((item) => isProductSlugMatch(item, productIdOrSlug));
+      if (matched?.id) {
+        return matched.id;
+      }
+    } catch {
+      // Bỏ qua lỗi search fallback
+    }
+  }
+
+  return null;
+}
+
+async function fetchProductDetailWithFallback(productId, previewFallback) {
+  try {
+    const res = await detailProductForId(productId);
+    const data = res?.data || res;
+    syncProductDetailAliases(data, productId);
+    return data;
+  } catch (err) {
+    const isNotFound =
+      err?.response?.status === 404 ||
+      err?.response?.data?.code === "PRODUCT_NOT_FOUND";
+    if (!isNotFound) {
+      throw err;
+    }
+
+    const resolvedId = await resolveProductIdFromCatalog(productId, previewFallback);
+    if (!resolvedId || String(resolvedId) === String(productId)) {
+      throw err;
+    }
+
+    const res = await detailProductForId(resolvedId);
+    const data = res?.data || res;
+    syncProductDetailAliases(data, productId);
+    return data;
+  }
+}
+
 export function useProductDetailQuery(productId, options = {}) {
   const { previewFallback, ...queryOptions } = options;
   return useQuery({
     queryKey: productDetailQueryKey(productId),
     queryFn: async () => {
       if (!productId) return null;
-      const res = await detailProductForId(productId);
-      const data = res?.data || res;
-      syncProductDetailAliases(data, productId);
-      return data;
+      return fetchProductDetailWithFallback(productId, previewFallback);
     },
     enabled: Boolean(productId),
     placeholderData: () =>
       findProductInQueryCache(productId) ||
       (previewFallback ? normalizeProductPreview(previewFallback) : undefined),
+    retry: (failureCount, err) => {
+      if (err?.response?.status === 404) return false;
+      return failureCount < 1;
+    },
     staleTime: 10 * 60 * 1000, // 10 phút
     gcTime: 30 * 60 * 1000,
     ...queryOptions,
@@ -306,12 +484,7 @@ export function prefetchProductDetail(productId) {
   if (!productId) return;
   return queryClient.prefetchQuery({
     queryKey: productDetailQueryKey(productId),
-    queryFn: async () => {
-      const res = await detailProductForId(productId);
-      const data = res?.data || res;
-      syncProductDetailAliases(data, productId);
-      return data;
-    },
+    queryFn: async () => fetchProductDetailWithFallback(productId),
     staleTime: 10 * 60 * 1000,
   });
 }

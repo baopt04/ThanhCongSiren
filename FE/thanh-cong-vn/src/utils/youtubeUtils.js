@@ -88,7 +88,11 @@ export function embedYoutubeInHtml(html) {
       });
 
       // 3. Ensure any existing YouTube iframes (e.g. from TipTap) are wrapped nicely
-      const iframes = Array.from(doc.querySelectorAll('iframe[src*="youtube.com"], iframe[src*="youtu.be"]'));
+      const iframes = Array.from(
+        doc.querySelectorAll(
+          'iframe[src*="youtube.com"], iframe[src*="youtube-nocookie.com"], iframe[src*="youtu.be"]'
+        )
+      );
       iframes.forEach((iframe) => {
         if (!iframe.closest(".pd-video-box")) {
           const wrapper = doc.createElement("div");

@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import {
   prefetchCustomerProductsPage,
+  prefetchAllCustomerProducts,
   prefetchCustomerPosts,
 } from "./queries/customerQueries";
 import { preloadRouteChunks } from "../utils/preloadChunks";
@@ -61,8 +62,9 @@ export function usePrefetchNextPages() {
         preloadRouteChunks.news?.();
 
         // Prefetch TanStack Query data vào RAM cache
-        // (a) Trang 1 danh sách sản phẩm (page: 0, size: 12)
+        // (a) Trang 1 danh sách sản phẩm (page: 0, size: 12) + chỉ mục tìm kiếm toàn danh mục
         prefetchCustomerProductsPage(0, 12)?.catch(() => {});
+        prefetchAllCustomerProducts()?.catch(() => {});
         // (b) Danh sách tin tức
         prefetchCustomerPosts()?.catch(() => {});
       } catch {

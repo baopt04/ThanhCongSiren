@@ -11,15 +11,38 @@ import { PLACEHOLDER_IMAGE } from "../../utils/placeholder";
 import { getProductPath, getProductSlugOrId } from "../../utils/slugUtils";
 import { optimizeCloudinary } from "../../utils/cloudinary";
 import { preloadRouteChunks } from "../../utils/preloadChunks";
-import { prefetchProductDetail } from "../../hooks/queries/customerQueries";
+import {
+  prefetchProductDetail,
+  prefetchAllCustomerProducts,
+  isAllProductsCacheFresh,
+  searchProductsLocalFromCache,
+} from "../../hooks/queries/customerQueries";
 
 const getProductImage = (item) => {
   if (item.images?.imageUrl) return item.images.imageUrl;
-  if (Array.isArray(item.image) && item.image[0]?.imageUrl) return item.image[0].imageUrl;
+  if (Array.isArray(item.image) && item.image.length > 0) {
+    const primary = item.image.find(
+      (img) => img.isPrimary === 1 || img.isPrimary === true || img.isPrimary === "1"
+    );
+    return primary?.imageUrl || item.image[0]?.imageUrl || PLACEHOLDER_IMAGE;
+  }
   if (item.imageUrl) return item.imageUrl;
   if (item.thumbnail) return item.thumbnail;
   return PLACEHOLDER_IMAGE;
 };
+
+function mergeUniqueProducts(primary = [], secondary = []) {
+  const seen = new Set();
+  const out = [];
+  for (const item of [...primary, ...secondary]) {
+    if (!item || typeof item !== "object") continue;
+    const key = item.id ?? item.slug ?? item.name;
+    if (key && seen.has(key)) continue;
+    if (key) seen.add(key);
+    out.push(item);
+  }
+  return out.slice(0, 12);
+}
 
 const formatSearchPrice = (price) => {
   if (!price || Number(price) <= 0) return "Liên hệ báo giá";
@@ -39,15 +62,26 @@ export const HeaderSearchBar = memo(function HeaderSearchBar({
   const searchContainerRef = useRef(null);
   const searchInputRef = useRef(null);
   const abortControllerRef = useRef(null);
+  const [catalogWarmTick, setCatalogWarmTick] = useState(0);
 
-  // Focus ô tìm kiếm khi mở trên mobile
+  const warmSearchCatalog = () => {
+    if (isAllProductsCacheFresh()) return;
+    prefetchAllCustomerProducts()
+      ?.then(() => {
+        setCatalogWarmTick((v) => v + 1);
+      })
+      .catch(() => {});
+  };
+
+  // Focus ô tìm kiếm khi mở trên mobile + pre-warm index tìm kiếm
   useEffect(() => {
     if (mobileSearchOpen && searchInputRef.current) {
       searchInputRef.current.focus();
+      warmSearchCatalog();
     }
   }, [mobileSearchOpen]);
 
-  // Debounce search with AbortController (~350ms)
+  // Hybrid Search: 0ms từ RAM cache toàn danh mục + fallback API nếu cache chưa đủ
   useEffect(() => {
     const trimmed = searchQuery.trim();
     if (!trimmed) {
@@ -62,13 +96,36 @@ export const HeaderSearchBar = memo(function HeaderSearchBar({
     }
 
     const cacheKey = ["customer", "search", trimmed.toLowerCase()];
-    const cached = queryClient.getQueryData(cacheKey);
-    if (cached) {
-      setSearchResults(cached);
+    const exactApiCached = queryClient.getQueryData(cacheKey);
+    const localMatches = searchProductsLocalFromCache(trimmed);
+    const catalogIsFresh = isAllProductsCacheFresh();
+
+    // 1. Hiển thị tức thì (0ms) từ local index / API cache nếu có
+    if (Array.isArray(exactApiCached) && exactApiCached.length > 0) {
+      const combined = mergeUniqueProducts(exactApiCached, localMatches);
+      setSearchResults(combined);
+      setShowSearchResults(true);
+      if (catalogIsFresh || combined.length > 0) {
+        setIsSearching(false);
+        return;
+      }
+    } else if (localMatches.length > 0) {
+      setSearchResults(localMatches);
+      setShowSearchResults(true);
+      // Nếu toàn bộ 68+ sản phẩm đã nằm trong RAM, không cần gọi API 2.3s nữa
+      if (catalogIsFresh) {
+        setIsSearching(false);
+        return;
+      }
+    } else if (catalogIsFresh && Array.isArray(exactApiCached)) {
+      setSearchResults([]);
       setShowSearchResults(true);
       setIsSearching(false);
       return;
     }
+
+    // 2. Nếu catalog chưa warm hoặc chưa tìm thấy trong tên, warm catalog & gọi API song song
+    warmSearchCatalog();
 
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
@@ -82,9 +139,10 @@ export const HeaderSearchBar = memo(function HeaderSearchBar({
       try {
         const res = await searchProducts(trimmed, controller.signal);
         const raw = res?.data || (Array.isArray(res) ? res : []);
-        const list = Array.isArray(raw) ? raw : [];
-        queryClient.setQueryData(cacheKey, list);
-        setSearchResults(list);
+        const apiList = Array.isArray(raw) ? raw : [];
+        queryClient.setQueryData(cacheKey, apiList);
+        const freshLocal = searchProductsLocalFromCache(trimmed);
+        setSearchResults(mergeUniqueProducts(apiList, freshLocal));
         setShowSearchResults(true);
       } catch (err) {
         if (
@@ -95,19 +153,20 @@ export const HeaderSearchBar = memo(function HeaderSearchBar({
           return;
         }
         console.error("Error searching products:", err);
-        setSearchResults([]);
+        const fallbackLocal = searchProductsLocalFromCache(trimmed);
+        setSearchResults(fallbackLocal);
       } finally {
         if (abortControllerRef.current === controller) {
           setIsSearching(false);
         }
       }
-    }, 350);
+    }, 180);
 
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [searchQuery]);
+  }, [searchQuery, catalogWarmTick]);
 
   // Close search dropdown when clicking outside
   useEffect(() => {
@@ -131,6 +190,7 @@ export const HeaderSearchBar = memo(function HeaderSearchBar({
     <div
       className={`tc-header-search ${mobileSearchOpen ? "is-mobile-open" : ""}`}
       ref={searchContainerRef}
+      onMouseEnter={warmSearchCatalog}
     >
       <form
         className="tc-search-wrapper"
@@ -138,6 +198,14 @@ export const HeaderSearchBar = memo(function HeaderSearchBar({
           e.preventDefault();
           if (searchResults.length > 0) {
             handleSelectProduct(searchResults[0]);
+            return;
+          }
+          const trimmed = searchQuery.trim();
+          if (trimmed) {
+            const instant = searchProductsLocalFromCache(trimmed);
+            if (instant.length > 0) {
+              handleSelectProduct(instant[0]);
+            }
           }
         }}
       >
@@ -155,6 +223,7 @@ export const HeaderSearchBar = memo(function HeaderSearchBar({
             }
           }}
           onFocus={() => {
+            warmSearchCatalog();
             if (searchQuery.trim()) {
               setShowSearchResults(true);
             }

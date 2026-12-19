@@ -60,6 +60,7 @@ import {
   deleteImageDescription,
 } from "../../services/ProductService";
 import { SpecsForProduct } from "../../services/ProductSpecs";
+import { clearCustomerProductCache } from "../../services/customer/CustomerProductService";
 import { queryClient } from "../../config/queryClient";
 import {
   adminQueryKeys,
@@ -555,6 +556,7 @@ export function ProductsPage() {
       setEditingId(null);
 
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.productsAll });
+      clearCustomerProductCache();
       queryClient.invalidateQueries({ queryKey: ["customer"], refetchType: "none" });
     } catch (err) {
       if (err.errorFields) return;
@@ -662,6 +664,7 @@ export function ProductsPage() {
       await deleteProduct(id);
       message.success("Đã xóa sản phẩm thành công!");
       queryClient.invalidateQueries({ queryKey: adminQueryKeys.productsAll });
+      clearCustomerProductCache();
       queryClient.invalidateQueries({ queryKey: ["customer"], refetchType: "none" });
     } catch (err) {
       if (previousPool) {
@@ -898,6 +901,7 @@ export function ProductsPage() {
               try {
                 await updateProductStatus(record.id);
                 message.success("Cập nhật trạng thái thành công");
+                clearCustomerProductCache();
                 queryClient.invalidateQueries({ queryKey: ["customer"], refetchType: "none" });
               } catch {
                 if (previous) queryClient.setQueryData(adminQueryKeys.productsAll, previous);
@@ -954,6 +958,7 @@ export function ProductsPage() {
               try {
                 await updateProductFeatured(record.id);
                 message.success("Đã cập nhật trạng thái nổi bật");
+                clearCustomerProductCache();
                 queryClient.invalidateQueries({ queryKey: ["customer"], refetchType: "none" });
               } catch {
                 if (previous) queryClient.setQueryData(adminQueryKeys.productsAll, previous);

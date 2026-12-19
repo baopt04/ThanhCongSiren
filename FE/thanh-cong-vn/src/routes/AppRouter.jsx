@@ -117,6 +117,7 @@ const KNOWN_CATEGORY_SLUGS = new Set([
   "coi-bao-gio",
   "coi-bao-chay",
   "coi-hu-chong-trom",
+  "bao-chay-tu-trung-tam",
   "bao-chay-he-tu-trung-tam",
   "bao-chay-to-lien-gia",
   "bao-chay-cuc-bo",

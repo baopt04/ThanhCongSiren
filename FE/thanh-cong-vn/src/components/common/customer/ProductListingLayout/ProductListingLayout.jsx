@@ -145,27 +145,39 @@ export function ProductListingLayout({
       navigate(`/san-pham/${slug || categoryId || catIdOrSlug}`);
     }
 
-    // 3. Kiểm tra cache trước (ưu tiên cache theo slug dùng chung với HomePage, sau đó theo UUID)
+    // 3. Kiểm tra cache còn tươi (chưa bị Admin invalidate) trước khi gọi API
     const slugCacheKey = slug ? categoryProductsBySlugQueryKey(slug) : null;
     const idCacheKey = categoryId && UUID_REGEX.test(categoryId) ? categoryProductsQueryKey(categoryId) : null;
 
-    const cachedBySlug = slugCacheKey ? queryClient.getQueryData(slugCacheKey) : null;
-    if (Array.isArray(cachedBySlug) && cachedBySlug.length > 0) {
+    const getFreshCachedList = (qk) => {
+      if (!qk) return null;
+      const cached = queryClient.getQueryData(qk);
+      if (!Array.isArray(cached) || cached.length === 0) return null;
+      const state = queryClient.getQueryState(qk);
+      if (state?.isInvalidated) return null;
+      return cached;
+    };
+
+    const cachedBySlug = getFreshCachedList(slugCacheKey);
+    if (cachedBySlug) {
       setCurrentProducts(cachedBySlug);
       setIsInitialCategoryLoaded(true);
       return;
     }
 
-    const cachedById = idCacheKey ? queryClient.getQueryData(idCacheKey) : null;
-    if (Array.isArray(cachedById) && cachedById.length > 0) {
+    const cachedById = getFreshCachedList(idCacheKey);
+    if (cachedById) {
       setCurrentProducts(cachedById);
       setIsInitialCategoryLoaded(true);
       return;
     }
 
     // Xóa sản phẩm cũ ngay lập tức để không hiển thị nhầm sản phẩm của danh mục trước/tất cả
-    setCurrentProducts([]);
-    setIsLoadingCategory(true);
+    const staleCached =
+      (slugCacheKey ? queryClient.getQueryData(slugCacheKey) : null) ||
+      (idCacheKey ? queryClient.getQueryData(idCacheKey) : null);
+    setCurrentProducts(Array.isArray(staleCached) ? staleCached : []);
+    setIsLoadingCategory(!Array.isArray(staleCached));
     try {
       const fetchKey = slugCacheKey || idCacheKey || categoryProductsBySlugQueryKey(activeIdentifier);
       const list = await queryClient.fetchQuery({

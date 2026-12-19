@@ -10,6 +10,27 @@ let _categorySectionsTime = 0;
 const _productDetailCache = new Map();
 const _categoryProductsCache = new Map();
 
+function extractPaginatedList(payload) {
+    if (Array.isArray(payload)) return payload;
+    if (Array.isArray(payload?.data)) return payload.data;
+    if (Array.isArray(payload?.content)) return payload.content;
+    if (Array.isArray(payload?.result)) return payload.result;
+    return [];
+}
+
+function dedupeProductsById(items) {
+    const seen = new Set();
+    const out = [];
+    for (const item of items) {
+        if (!item || typeof item !== "object") continue;
+        const key = item.id ?? item.slug ?? item.name;
+        if (key && seen.has(key)) continue;
+        if (key) seen.add(key);
+        out.push(item);
+    }
+    return out;
+}
+
 export const getAllProductsForCustomer = async (params = {}) => {
     try {
         const queryParams = typeof params === "number" ? { page: params } : params;
@@ -18,6 +39,37 @@ export const getAllProductsForCustomer = async (params = {}) => {
     } catch (error) {
         console.log("Error getAll products for customer", error);
         throw error;
+    };
+};
+
+export const getAllProductsComplete = async ({ size = 50 } = {}) => {
+    const first = await getAllProductsForCustomer({ page: 0, size });
+    const firstList = extractPaginatedList(first);
+    const totalPages = Number(first?.pagination?.totalPages) || 1;
+
+    if (totalPages <= 1) {
+        return first;
+    }
+
+    const restPages = await Promise.all(
+        Array.from({ length: totalPages - 1 }, (_, i) =>
+            getAllProductsForCustomer({ page: i + 1, size })
+        )
+    );
+    const merged = dedupeProductsById([
+        ...firstList,
+        ...restPages.flatMap((res) => extractPaginatedList(res)),
+    ]);
+
+    return {
+        ...first,
+        data: merged,
+        pagination: {
+            page: 0,
+            size: merged.length,
+            totalPages: 1,
+            totalElements: merged.length,
+        },
     };
 };
 
@@ -42,9 +94,46 @@ export const searchProducts = async (keyword, signal = null) => {
     return response.data;
 };
 
-export const searchCategoryBySlug = async (slug) => {
-    const response = await apiClient.get(`${API_ENDPOINT}/category/${slug}`);
-    return response.data;
+export const searchCategoryBySlug = async (slug, params = {}) => {
+    const queryParams = typeof params === "number" ? { page: params } : (params || {});
+    const isExplicitPage = queryParams.page !== undefined;
+    const requestParams = isExplicitPage
+        ? queryParams
+        : { page: 0, size: 50, ...queryParams };
+
+    const response = await apiClient.get(`${API_ENDPOINT}/category/${slug}`, {
+        params: requestParams,
+    });
+    const first = response.data;
+    if (isExplicitPage) return first;
+
+    const totalPages = Number(first?.pagination?.totalPages) || 1;
+    if (totalPages <= 1) return first;
+
+    const restPages = await Promise.all(
+        Array.from({ length: totalPages - 1 }, (_, i) =>
+            apiClient
+                .get(`${API_ENDPOINT}/category/${slug}`, {
+                    params: { ...requestParams, page: i + 1 },
+                })
+                .then((r) => r.data)
+        )
+    );
+    const merged = dedupeProductsById([
+        ...extractPaginatedList(first),
+        ...restPages.flatMap((res) => extractPaginatedList(res)),
+    ]);
+
+    return {
+        ...first,
+        data: merged,
+        pagination: {
+            page: 0,
+            size: merged.length,
+            totalPages: 1,
+            totalElements: merged.length,
+        },
+    };
 };
 
 export const categorySections = async ({ force = false } = {}) => {
@@ -100,9 +189,12 @@ export const notificationTelegramQuote = async (data = {}) => {
 };
 
 export const getByProductForCategeroy = async (idCategory, params = {}, { force = false } = {}) => {
-    const queryParams = typeof params === "number" ? { page: params } : params;
-    const hasParams = queryParams && Object.keys(queryParams).length > 0;
-    const cacheKey = `${idCategory}_${JSON.stringify(queryParams || {})}`;
+    const queryParams = typeof params === "number" ? { page: params } : (params || {});
+    const isExplicitPage = queryParams.page !== undefined;
+    const requestParams = isExplicitPage
+        ? queryParams
+        : { page: 0, size: 50, ...queryParams };
+    const cacheKey = `${idCategory}_${JSON.stringify(requestParams)}_${isExplicitPage ? "page" : "all"}`;
     const now = Date.now();
 
     if (!force && _categoryProductsCache.has(cacheKey)) {
@@ -115,10 +207,39 @@ export const getByProductForCategeroy = async (idCategory, params = {}, { force 
     try {
         const response = await apiClient.get(
             `${API_ENDPOINT}/${idCategory}/products`,
-            hasParams ? { params: queryParams } : undefined
+            { params: requestParams }
         );
-        _categoryProductsCache.set(cacheKey, { data: response.data, time: now });
-        return response.data;
+        let result = response.data;
+        const totalPages = Number(result?.pagination?.totalPages) || 1;
+
+        if (!isExplicitPage && totalPages > 1) {
+            const restPages = await Promise.all(
+                Array.from({ length: totalPages - 1 }, (_, i) =>
+                    apiClient
+                        .get(`${API_ENDPOINT}/${idCategory}/products`, {
+                            params: { ...requestParams, page: i + 1 },
+                        })
+                        .then((r) => r.data)
+                )
+            );
+            const merged = dedupeProductsById([
+                ...extractPaginatedList(result),
+                ...restPages.flatMap((res) => extractPaginatedList(res)),
+            ]);
+            result = {
+                ...result,
+                data: merged,
+                pagination: {
+                    page: 0,
+                    size: merged.length,
+                    totalPages: 1,
+                    totalElements: merged.length,
+                },
+            };
+        }
+
+        _categoryProductsCache.set(cacheKey, { data: result, time: now });
+        return result;
     } catch (error) {
         console.error(`Error getByProductForCategeroy for category ${idCategory}:`, error);
         throw error;

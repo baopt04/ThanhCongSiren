@@ -20,6 +20,7 @@ import { QuoteModal } from "../QuoteModal/QuoteModal";
 import { CustomerDetailSkeleton } from "../../RouteSkeleton";
 import { Seo } from "../../Seo";
 import { useProductDetailQuery } from "../../../../hooks/queries/customerQueries";
+import { buildDetailedProductSpecs } from "../../../../utils/productSpecsBuilder";
 import "./ProductDetail.css";
 
 export default function ProductDetail() {
@@ -42,7 +43,10 @@ function ProductDetailContent({ productId }) {
   } = useProductDetailQuery(productId, { previewFallback });
   const product = productData?.data || productData;
   const isWaitingFullDetail = Boolean(isPlaceholderData && isFetching);
-  const error = queryError && !product ? "Không thể tải thông tin sản phẩm. Vui lòng thử lại sau." : null;
+  const error =
+    queryError && (!product || isPlaceholderData)
+      ? "Không thể tải thông tin sản phẩm. Vui lòng thử lại sau."
+      : null;
 
   const [activeImgIndex, setActiveImgIndex] = useState(0);
   const [activeSection, setActiveSection] = useState("description");
@@ -102,32 +106,22 @@ function ProductDetailContent({ productId }) {
     };
   }, [productImages]);
 
-  // Build specifications list from API map
-  const technicalSpecs = useMemo(() => {
-    const list = [];
-    if (product?.specifications) {
-      Object.values(product.specifications).forEach((specs) => {
-        specs.forEach((spec) => {
-          list.push({
-            label: spec.specName,
-            value: spec.specValue,
-          });
-        });
-      });
-    }
-    return list;
-  }, [product?.specifications]);
-
-  const processedDescription = useMemo(
-    () => optimizeCloudinaryInHtml(embedYoutubeInHtml(product?.longDescription || ""), 960),
-    [product?.longDescription]
-  );
-
   // Chuẩn hóa mã SKU sản phẩm (tuyệt đối không lấy nhầm slug)
   const productSku = useMemo(() => {
     const raw = product?.sku || product?.productCode || product?.code || "";
     return raw && raw !== product?.slug && raw !== String(product?.id) ? raw : "";
   }, [product?.sku, product?.productCode, product?.code, product?.slug, product?.id]);
+
+  // Build detailed specifications table matching manufacturer data for current product
+  const technicalSpecs = useMemo(
+    () => buildDetailedProductSpecs(product, productSku),
+    [product, productSku]
+  );
+
+  const processedDescription = useMemo(
+    () => optimizeCloudinaryInHtml(embedYoutubeInHtml(product?.longDescription || ""), 960),
+    [product?.longDescription]
+  );
 
   const hasPricedOffer =
     (Number(product?.salePrice) > 0) || (Number(product?.price) > 0);
@@ -718,15 +712,25 @@ function ProductDetailContent({ productId }) {
 
         {/* Bố cục 2 cột: Thông số kỹ thuật (Trái) & Mô tả sản phẩm (Phải) */}
         <div className="pd-details-grid">
-          {/* Cột Trái: Thông số kỹ thuật giữ nguyên dữ liệu & bảng như cũ */}
+          {/* Cột Trái: Bảng thông số kỹ thuật chi tiết theo dữ liệu sản phẩm đang xem */}
           <section id="pd-section-specs" className="pd-specs-col">
-            <h2 className="pd-section-heading">Thông số kỹ thuật</h2>
+            <h2 className="pd-section-heading">
+              {productSku
+                ? `Bảng thông số kỹ thuật chi tiết ${productSku}`
+                : "Thông số kỹ thuật"}
+            </h2>
             {technicalSpecs.length > 0 ? (
               <div className="pd-spec-table-wrap">
                 <table className="pd-spec-table">
+                  <thead>
+                    <tr>
+                      <th scope="col" className="pd-tbl-th-label">Thông số kỹ thuật</th>
+                      <th scope="col" className="pd-tbl-th-value">Chi tiết từ nhà sản xuất</th>
+                    </tr>
+                  </thead>
                   <tbody>
                     {technicalSpecs.map((item, index) => (
-                      <tr key={index}>
+                      <tr key={item.label || index}>
                         <td className="pd-tbl-label">{item.label}</td>
                         <td className="pd-tbl-value">{item.value}</td>
                       </tr>
