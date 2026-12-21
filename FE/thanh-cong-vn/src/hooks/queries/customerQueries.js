@@ -603,5 +603,6 @@ export function getCachedPostsDirect() {
 export function prefetchHomepageCriticalData() {
   prefetchCustomerCategories();
   prefetchHomeSections();
+  prefetchCategoryProductsBySlug("coi-bao-dong-co-lon");
   prefetchCustomerPosts();
 }

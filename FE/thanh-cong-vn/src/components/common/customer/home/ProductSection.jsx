@@ -11,21 +11,27 @@ import { prefetchProductDetail } from "../../../../hooks/queries/customerQueries
 const getCardImage = (product) => {
   let img = null;
   if (product.image && typeof product.image === "string") img = product.image;
-  else if (Array.isArray(product.image) && product.image[0]?.imageUrl) img = product.image[0].imageUrl;
-  else if (product.images?.imageUrl) img = product.images.imageUrl;
+  else if (Array.isArray(product.image) && product.image.length > 0) {
+    const primary = product.image.find(
+      (item) => item.isPrimary === 1 || item.isPrimary === true || item.isPrimary === "1"
+    );
+    img = primary?.imageUrl || product.image[0]?.imageUrl || null;
+  } else if (product.images?.imageUrl) img = product.images.imageUrl;
   else if (product.imageUrl) img = product.imageUrl;
   else if (product.thumbnail) img = product.thumbnail;
-  else img = PLACEHOLDER_IMAGE;
+  if (!img) img = PLACEHOLDER_IMAGE;
   return optimizeCloudinary(img, 320);
 };
 
 const formatCardPrice = (price) => {
-  if (!price) return "Liên hệ báo giá";
+  if (price === null || price === undefined || price === "") return "Liên hệ báo giá";
   const num = Number(price);
-  if (!isNaN(num) && num > 0) {
-    return `${num.toLocaleString("vi-VN")} VNĐ`;
+  if (!isNaN(num)) {
+    return num > 0 ? `${num.toLocaleString("vi-VN")} VNĐ` : "Liên hệ báo giá";
   }
-  return String(price).includes("VNĐ") ? price : `${price} VNĐ`;
+  const str = String(price).trim();
+  if (!str || /liên hệ/i.test(str)) return "Liên hệ báo giá";
+  return /vn[dđ]/i.test(str) ? str : `${str} VNĐ`;
 };
 
 export const ProductSection = memo(function ProductSection({
@@ -50,12 +56,18 @@ export const ProductSection = memo(function ProductSection({
     }
   };
 
-  // Ensure exactly 4 cards are shown by supplementing with fallbacks if needed
-  const rawList =
-    products && products.length >= 4
-      ? products
-      : [...(products || []), ...fallbackProducts].slice(0, 4);
-  const displayItems = rawList.slice(0, 4);
+  // Chỉ hiển thị dữ liệu thật mới nhất từ API; khi đang tải chưa có dữ liệu thì render Skeleton thay cho dữ liệu cứng
+  const liveItems = Array.isArray(products) ? products.slice(0, 4) : [];
+  if (loading && liveItems.length === 0) {
+    return (
+      <ProductSectionSkeleton
+        title={title}
+        isScrollableOnMobile={isScrollableOnMobile}
+      />
+    );
+  }
+
+  const displayItems = liveItems.length > 0 ? liveItems : fallbackProducts.slice(0, 4);
 
   if (!loading && displayItems.length === 0) {
     return null;
@@ -180,7 +192,7 @@ export const ProductSection = memo(function ProductSection({
   );
 });
 
-export function ProductSectionSkeleton({ title = "Sản phẩm" }) {
+export function ProductSectionSkeleton({ title = "Sản phẩm", isScrollableOnMobile = false }) {
   return (
     <section className="tc-home-section" aria-hidden="true">
       <div className="tc-section-container">
@@ -191,16 +203,18 @@ export function ProductSectionSkeleton({ title = "Sản phẩm" }) {
           </div>
         </div>
 
-        <div className="tc-product-grid-4">
+        <div
+          className={`tc-product-grid-4 ${isScrollableOnMobile ? "tc-product-scroll-mobile" : ""}`}
+        >
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="tc-mock-product-card" style={{ opacity: 0.6 }}>
+            <div key={i} className="tc-mock-product-card">
               <div className="tc-mock-card-img-wrap">
-                <span className="tc-mock-img-placeholder">Đang tải...</span>
+                <div className="tc-skeleton-shimmer" style={{ width: "100%", height: "100%", borderRadius: 6 }} />
               </div>
               <div className="tc-mock-card-body">
-                <div style={{ height: 18, background: "#e2e8f0", borderRadius: 4, marginBottom: 8 }} />
-                <div style={{ height: 16, width: "60%", background: "#fee2e2", borderRadius: 4, marginBottom: 14 }} />
-                <div style={{ height: 36, background: "#e2e8f0", borderRadius: 8 }} />
+                <div className="tc-skeleton-shimmer" style={{ height: 18, borderRadius: 4, marginBottom: 8 }} />
+                <div className="tc-skeleton-shimmer" style={{ height: 16, width: "60%", borderRadius: 4, marginBottom: 14 }} />
+                <div className="tc-skeleton-shimmer" style={{ height: 36, borderRadius: 6 }} />
               </div>
             </div>
           ))}

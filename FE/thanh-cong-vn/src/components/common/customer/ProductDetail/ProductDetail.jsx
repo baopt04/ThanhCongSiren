@@ -19,8 +19,18 @@ import { createCartItem } from "../../../../services/customer/CustomerCartServic
 import { QuoteModal } from "../QuoteModal/QuoteModal";
 import { CustomerDetailSkeleton } from "../../RouteSkeleton";
 import { Seo } from "../../Seo";
-import { useProductDetailQuery } from "../../../../hooks/queries/customerQueries";
+import {
+  useProductDetailQuery,
+  useCategoryProductsBySlugQuery,
+  useCategoryProductsQuery,
+  useAllCustomerProductsQuery,
+  prefetchProductDetail,
+} from "../../../../hooks/queries/customerQueries";
 import { buildDetailedProductSpecs } from "../../../../utils/productSpecsBuilder";
+import { getProductPath, getProductSlugOrId } from "../../../../utils/slugUtils";
+import { preloadRouteChunks } from "../../../../utils/preloadChunks";
+import { startFaviconSpinner } from "../../../../utils/faviconSpinner";
+import { PLACEHOLDER_IMAGE } from "../../../../utils/placeholder";
 import "./ProductDetail.css";
 
 export default function ProductDetail() {
@@ -117,6 +127,88 @@ function ProductDetailContent({ productId }) {
     () => buildDetailedProductSpecs(product, productSku),
     [product, productSku]
   );
+
+  // Tải danh sách sản phẩm cùng danh mục để hiển thị ở mục "Sản phẩm liên quan" cuối trang
+  const { data: categoryProductsBySlug = [], isLoading: loadingRelatedBySlug } =
+    useCategoryProductsBySlugQuery(product?.categorySlug, {
+      enabled: Boolean(product?.categorySlug),
+    });
+  const { data: categoryProductsById = [], isLoading: loadingRelatedById } =
+    useCategoryProductsQuery(product?.categoryId, {
+      enabled: Boolean(!product?.categorySlug && product?.categoryId),
+    });
+
+  const sameCategoryRaw = product?.categorySlug ? categoryProductsBySlug : categoryProductsById;
+  const needCatalogFallback =
+    Boolean(product) &&
+    !loadingRelatedBySlug &&
+    !loadingRelatedById &&
+    sameCategoryRaw.filter((item) => item?.id !== product.id).length < 4;
+
+  const { data: allCatalogRes } = useAllCustomerProductsQuery({
+    enabled: needCatalogFallback,
+  });
+
+  const relatedProducts = useMemo(() => {
+    if (!product) return [];
+
+    const currentTokens = `${product.name || ""} ${productSku || ""}`
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[đĐ]/g, "d")
+      .split(/[^a-z0-9]+/)
+      .filter((t) => t.length >= 2 && !["coi", "bao", "dong", "lion", "king"].includes(t));
+
+    const scoreItem = (item, isSameCategory) => {
+      let score = isSameCategory ? 100 : 0;
+      const hay = `${item.name || ""} ${item.categoryName || ""}`
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[đĐ]/g, "d");
+      for (const tk of currentTokens) {
+        if (hay.includes(tk)) score += 12;
+      }
+      return score;
+    };
+
+    const seen = new Set();
+    const collected = [];
+    const pushIfValid = (item, isSameCategory) => {
+      if (!item || typeof item !== "object" || item.isActive === 0) return;
+      if (
+        (product.id && item.id === product.id) ||
+        (product.slug && item.slug && item.slug === product.slug) ||
+        (product.name && item.name === product.name)
+      ) {
+        return;
+      }
+      const key = item.id ?? item.slug ?? item.name;
+      if (!key || seen.has(key)) return;
+      seen.add(key);
+      collected.push({ item, score: scoreItem(item, isSameCategory) });
+    };
+
+    sameCategoryRaw.forEach((item) => pushIfValid(item, true));
+
+    if (collected.length < 4) {
+      const allItems = Array.isArray(allCatalogRes)
+        ? allCatalogRes
+        : allCatalogRes?.data || allCatalogRes?.content || [];
+      allItems.forEach((item) => {
+        const sameCat =
+          (product.categoryId && item.categoryId === product.categoryId) ||
+          (product.categoryName && item.categoryName === product.categoryName);
+        pushIfValid(item, Boolean(sameCat));
+      });
+    }
+
+    collected.sort((a, b) => b.score - a.score);
+    return collected.slice(0, 4).map((x) => x.item);
+  }, [product, productSku, sameCategoryRaw, allCatalogRes]);
+
+  const loadingRelated = loadingRelatedBySlug || loadingRelatedById;
 
   const processedDescription = useMemo(
     () => optimizeCloudinaryInHtml(embedYoutubeInHtml(product?.longDescription || ""), 960),
@@ -816,6 +908,141 @@ function ProductDetailContent({ productId }) {
             })}
           </div>
         </section>
+
+        {/* Sản phẩm liên quan cùng danh mục & dòng sản phẩm */}
+        {(loadingRelated || relatedProducts.length > 0) && (
+          <section id="pd-section-related" className="pd-related-section">
+            <div className="pd-related-header">
+              <div className="pd-related-title-wrap">
+                <span className="pd-related-indicator" aria-hidden="true" />
+                <h2 className="pd-section-heading pd-related-heading">
+                  {product.categoryName
+                    ? `Sản phẩm ${product.categoryName} liên quan`
+                    : "Sản phẩm liên quan"}
+                </h2>
+              </div>
+              <Link
+                to={product.categorySlug ? `/san-pham/${product.categorySlug}` : "/san-pham"}
+                className="pd-related-more-link"
+                onClick={() => startFaviconSpinner()}
+              >
+                Xem tất cả →
+              </Link>
+            </div>
+
+            {loadingRelated && relatedProducts.length === 0 ? (
+              <div className="pd-related-grid">
+                {[1, 2, 3, 4].map((idx) => (
+                  <div key={idx} className="pd-related-card">
+                    <div className="pd-related-img-wrap">
+                      <div className="tc-skeleton-shimmer" style={{ width: "100%", height: "100%", borderRadius: 6 }} />
+                    </div>
+                    <div className="pd-related-body">
+                      <div className="tc-skeleton-shimmer" style={{ height: 18, borderRadius: 4, marginBottom: 8 }} />
+                      <div className="tc-skeleton-shimmer" style={{ height: 16, width: "60%", borderRadius: 4, marginBottom: 14 }} />
+                      <div className="tc-skeleton-shimmer" style={{ height: 34, borderRadius: 6 }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="pd-related-grid">
+                {relatedProducts.map((relItem) => {
+                  const targetSlug = getProductSlugOrId(relItem);
+                  const relLink = getProductPath(relItem);
+                  const relLinkState = {
+                    productPreview: {
+                      id: relItem.id,
+                      slug: targetSlug,
+                      name: relItem.name,
+                      price: relItem.price,
+                      image: relItem.image || relItem.images || relItem.imageUrl,
+                      categoryName: relItem.categoryName || product.categoryName,
+                      categorySlug: relItem.categorySlug || product.categorySlug,
+                    },
+                  };
+
+                  let rawImg = PLACEHOLDER_IMAGE;
+                  if (Array.isArray(relItem.image) && relItem.image.length > 0) {
+                    const primary = relItem.image.find(
+                      (img) => img.isPrimary === 1 || img.isPrimary === true || img.isPrimary === "1"
+                    );
+                    rawImg = primary?.imageUrl || relItem.image[0]?.imageUrl || PLACEHOLDER_IMAGE;
+                  } else if (relItem.images?.imageUrl) {
+                    rawImg = relItem.images.imageUrl;
+                  } else if (typeof relItem.image === "string" && relItem.image) {
+                    rawImg = relItem.image;
+                  } else if (relItem.imageUrl) {
+                    rawImg = relItem.imageUrl;
+                  }
+
+                  const imgUrl = optimizeCloudinary(rawImg, 360);
+                  const imgSrcSet = cloudinarySrcSet(rawImg, [200, 360, 480]);
+                  const numPrice = Number(relItem.salePrice > 0 ? relItem.salePrice : relItem.price);
+                  const priceLabel =
+                    !isNaN(numPrice) && numPrice > 0
+                      ? `${numPrice.toLocaleString("vi-VN")} VNĐ`
+                      : "Liên hệ báo giá";
+
+                  return (
+                    <article
+                      key={relItem.id || targetSlug}
+                      className="pd-related-card"
+                      onMouseEnter={() => {
+                        preloadRouteChunks.productDetail?.();
+                        if (targetSlug) prefetchProductDetail(targetSlug);
+                      }}
+                      onTouchStart={() => {
+                        preloadRouteChunks.productDetail?.();
+                        if (targetSlug) prefetchProductDetail(targetSlug);
+                      }}
+                    >
+                      <Link
+                        to={relLink}
+                        state={relLinkState}
+                        className="pd-related-img-wrap"
+                        onClick={() => startFaviconSpinner()}
+                      >
+                        <img
+                          src={imgUrl}
+                          srcSet={imgSrcSet}
+                          sizes="(max-width: 768px) 48vw, 270px"
+                          alt={relItem.name}
+                          className="pd-related-img"
+                          loading="lazy"
+                          decoding="async"
+                          width={270}
+                          height={270}
+                        />
+                      </Link>
+                      <div className="pd-related-body">
+                        <h3 className="pd-related-name">
+                          <Link
+                            to={relLink}
+                            state={relLinkState}
+                            title={relItem.name}
+                            onClick={() => startFaviconSpinner()}
+                          >
+                            {relItem.name}
+                          </Link>
+                        </h3>
+                        <div className="pd-related-price">{priceLabel}</div>
+                        <Link
+                          to={relLink}
+                          state={relLinkState}
+                          className="pd-related-btn"
+                          onClick={() => startFaviconSpinner()}
+                        >
+                          Xem chi tiết
+                        </Link>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
 
       </div>
 
