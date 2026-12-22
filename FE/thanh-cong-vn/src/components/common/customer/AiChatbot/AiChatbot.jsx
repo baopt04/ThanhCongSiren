@@ -169,6 +169,7 @@ export function AiChatbot() {
   });
   const [quoteProduct, setQuoteProduct] = useState(null);
   const [quoteModalOpen, setQuoteModalOpen] = useState(false);
+  const [mobileViewport, setMobileViewport] = useState(null);
 
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
@@ -178,19 +179,75 @@ export function AiChatbot() {
   };
 
   useEffect(() => {
-    if (isOpen) {
-      handleWarmKnowledge();
-      setTimeout(() => {
+    if (!isOpen) return undefined;
+    handleWarmKnowledge();
+    // Chỉ tự focus input trên desktop; trên mobile để người dùng chủ động chạm để bật bàn phím
+    const timer = setTimeout(() => {
+      if (typeof window !== "undefined" && window.innerWidth > 768) {
         inputRef.current?.focus();
-      }, 120);
+      }
+    }, 120);
+    return () => clearTimeout(timer);
+  }, [isOpen]);
+
+  // Theo dõi VisualViewport trên điện thoại để co khung chat vừa khít phía trên bàn phím ảo
+  useEffect(() => {
+    if (!isOpen || typeof window === "undefined") {
+      setMobileViewport(null);
+      return undefined;
     }
+
+    const updateViewport = () => {
+      if (window.innerWidth > 768) {
+        setMobileViewport(null);
+        return;
+      }
+      const vv = window.visualViewport;
+      const vw = vv ? vv.width : window.innerWidth;
+      const vh = vv ? vv.height : window.innerHeight;
+      const offsetTop = vv ? vv.offsetTop : 0;
+      const keyboardOpen = vv ? vv.height < window.innerHeight * 0.8 : false;
+
+      if (keyboardOpen) {
+        const usableHeight = Math.max(230, vh - 12);
+        setMobileViewport({
+          keyboardOpen: true,
+          top: Math.max(6, offsetTop + 6),
+          width: Math.max(280, vw - 16),
+          height: usableHeight,
+        });
+      } else {
+        setMobileViewport({
+          keyboardOpen: false,
+          top: null,
+          width: Math.max(280, vw - 20),
+          height: Math.min(460, Math.max(320, Math.round(vh * 0.68))),
+        });
+      }
+    };
+
+    updateViewport();
+    const vv = window.visualViewport;
+    window.addEventListener("resize", updateViewport);
+    if (vv) {
+      vv.addEventListener("resize", updateViewport);
+      vv.addEventListener("scroll", updateViewport);
+    }
+
+    return () => {
+      window.removeEventListener("resize", updateViewport);
+      if (vv) {
+        vv.removeEventListener("resize", updateViewport);
+        vv.removeEventListener("scroll", updateViewport);
+      }
+    };
   }, [isOpen]);
 
   useEffect(() => {
     if (isOpen && messagesEndRef.current) {
       messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
     }
-  }, [messages, isThinking, isOpen]);
+  }, [messages, isThinking, isOpen, mobileViewport?.keyboardOpen]);
 
   const sendMessage = async (rawText) => {
     const query = String(rawText ?? inputValue).trim();
@@ -269,11 +326,42 @@ export function AiChatbot() {
     }
   };
 
+  const mobileWidgetStyle =
+    isOpen && mobileViewport
+      ? mobileViewport.keyboardOpen
+        ? {
+            top: `${mobileViewport.top}px`,
+            bottom: "auto",
+            left: "8px",
+            right: "8px",
+            width: `${mobileViewport.width}px`,
+            maxWidth: `${mobileViewport.width}px`,
+          }
+        : {
+            width: `${mobileViewport.width}px`,
+            maxWidth: `${mobileViewport.width}px`,
+          }
+      : undefined;
+
+  const mobileWindowStyle =
+    isOpen && mobileViewport
+      ? {
+          height: `${mobileViewport.height}px`,
+          maxHeight: `${mobileViewport.height}px`,
+        }
+      : undefined;
+
   return (
-    <div className={`tc-ai-chat-widget ${isOpen ? "is-open" : ""}`}>
+    <div
+      className={`tc-ai-chat-widget ${isOpen ? "is-open" : ""} ${
+        mobileViewport?.keyboardOpen ? "is-keyboard-open" : ""
+      }`}
+      style={mobileWidgetStyle}
+    >
       {isOpen && (
         <section
           className="tc-ai-window"
+          style={mobileWindowStyle}
           role="dialog"
           aria-label="Trợ lý AI tư vấn sản phẩm Thành Công Việt Nam"
         >
