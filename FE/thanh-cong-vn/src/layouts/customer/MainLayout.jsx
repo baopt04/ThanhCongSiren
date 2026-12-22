@@ -4,6 +4,7 @@ import { Footer } from "../../components/layout/Footer";
 import { Outlet } from "react-router-dom";
 import { RouteSkeleton } from "../../components/common/RouteSkeleton";
 import { CloseOutlined } from "@ant-design/icons";
+import { AiChatbot } from "../../components/common/customer/AiChatbot/AiChatbot";
 import zaloLogo from "../../assets/images/Logo_Zalo.png";
 import phoneLogo from "../../assets/images/telephoner.png";
 import messengerLogo from "../../assets/messenger-logo-icon-png_31773.png";
@@ -128,6 +129,9 @@ export function MainLayout() {
               <span className="tc-zalo-chat-badge" aria-hidden="true">1</span>
             </a>
           </div>
+
+          {/* Trợ lý AI khai thác dữ liệu sản phẩm trực tiếp trên web */}
+          <AiChatbot />
         </>
       )}
 
