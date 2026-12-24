@@ -157,8 +157,8 @@ function InlinePhoneLeadForm({ productName, categoryName, userQueryNote }) {
   );
 }
 
-export function AiChatbot() {
-  const [isOpen, setIsOpen] = useState(false);
+export function AiChatbot({ defaultOpen = false }) {
+  const [isOpen, setIsOpen] = useState(Boolean(defaultOpen));
   const [messages, setMessages] = useState([WELCOME_MESSAGE]);
   const [inputValue, setInputValue] = useState("");
   const [isThinking, setIsThinking] = useState(false);

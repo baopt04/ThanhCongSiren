@@ -211,8 +211,13 @@ function ProductDetailContent({ productId }) {
   const loadingRelated = loadingRelatedBySlug || loadingRelatedById;
 
   const processedDescription = useMemo(
-    () => optimizeCloudinaryInHtml(embedYoutubeInHtml(product?.longDescription || ""), 960),
-    [product?.longDescription]
+    () =>
+      optimizeCloudinaryInHtml(
+        embedYoutubeInHtml(product?.longDescription || ""),
+        960,
+        product?.name || ""
+      ),
+    [product?.longDescription, product?.name]
   );
 
   const hasPricedOffer =
@@ -421,6 +426,35 @@ function ProductDetailContent({ productId }) {
             name: "Công ty TNHH Thành Công Việt Nam",
             url: origin,
           },
+          shippingDetails: {
+            "@type": "OfferShippingDetails",
+            shippingDestination: {
+              "@type": "DefinedRegion",
+              addressCountry: "VN",
+            },
+            deliveryTime: {
+              "@type": "ShippingDeliveryTime",
+              handlingTime: {
+                "@type": "QuantitativeValue",
+                minValue: 0,
+                maxValue: 1,
+                unitCode: "DAY",
+              },
+              transitTime: {
+                "@type": "QuantitativeValue",
+                minValue: 1,
+                maxValue: 5,
+                unitCode: "DAY",
+              },
+            },
+          },
+          hasMerchantReturnPolicy: {
+            "@type": "MerchantReturnPolicy",
+            applicableCountry: "VN",
+            returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+            merchantReturnDays: 365,
+            returnMethod: "https://schema.org/ReturnByMail",
+          },
         },
       },
       {
@@ -569,6 +603,8 @@ function ProductDetailContent({ productId }) {
                   className="pd-main-image"
                   fetchPriority="high"
                   decoding="async"
+                  width={560}
+                  height={560}
                 />
               ) : (
                 <div className="pd-no-image">Chưa có ảnh sản phẩm</div>
@@ -620,6 +656,8 @@ function ProductDetailContent({ productId }) {
                       alt={`${product.name} - Ảnh ${i + 1}`}
                       loading="lazy"
                       decoding="async"
+                      width={84}
+                      height={84}
                     />
                   </button>
                 ))}

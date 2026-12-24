@@ -1,0 +1,23 @@
+{
+  "name": "Thành Công Việt Nam — Còi hú báo động & Thiết bị PCCC Lion King",
+  "short_name": "Thành Công VN",
+  "description": "Đại lý ủy quyền chính hãng Lion King tại Việt Nam: còi hú báo động công suất lớn, còi báo xả lũ thủy điện, thiết bị PCCC và cứu hộ cứu nạn.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#b91c1c",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "sizes": "64x64",
+      "type": "image/png"
+    },
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

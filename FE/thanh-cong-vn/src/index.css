@@ -390,6 +390,12 @@ html {
   border: 0;
 }
 
+/* Giữ đồng nhất font Be Vietnam Pro cho mọi thành phần Ant Design mà không cần ConfigProvider tải đồng bộ */
+[class^="ant-"],
+[class*=" ant-"] {
+  font-family: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
 /* Ẩn spinner trống ở khung danh sách lớn, giữ nguyên spinner khi tìm kiếm/upload/gửi form */
 .tc-listing-loading-box .anticon,
 .tc-news-loading-card .anticon {

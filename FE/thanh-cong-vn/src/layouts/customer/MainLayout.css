@@ -344,3 +344,88 @@ body.mobile-menu-open .tc-zalo-chat-widget {
   }
 }
 
+/* Placeholder Launcher styles (matching AiChatbot.css so lazy chunk loads with zero shift) */
+.tc-ai-placeholder-widget {
+  position: fixed;
+  left: 20px;
+  bottom: max(20px, env(safe-area-inset-bottom, 0px));
+  z-index: 1020;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  font-family: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.tc-ai-placeholder-widget .tc-ai-launcher {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #b91c1c 0%, #991b1b 100%);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(185, 28, 28, 0.36);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tc-ai-placeholder-widget .tc-ai-launcher:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(185, 28, 28, 0.45);
+}
+
+.tc-ai-placeholder-widget .tc-ai-launcher-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.tc-ai-placeholder-widget .tc-ai-launcher-label {
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.tc-ai-placeholder-widget .tc-ai-launcher-badge {
+  position: absolute;
+  top: -5px;
+  right: -4px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #0f172a;
+  color: #facc15;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  border: 1.5px solid #ffffff;
+  line-height: 1.2;
+}
+
+body.mobile-menu-open .tc-ai-placeholder-widget {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
+
+@media (max-width: 768px) {
+  .tc-ai-placeholder-widget {
+    left: 10px;
+    bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  }
+
+  body.has-pd-sticky-bar .tc-ai-placeholder-widget {
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .tc-ai-placeholder-widget .tc-ai-launcher {
+    height: 44px;
+    padding: 0 13px;
+    font-size: 12.5px;
+  }
+}
+

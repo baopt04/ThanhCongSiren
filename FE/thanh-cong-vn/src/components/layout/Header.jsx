@@ -9,7 +9,6 @@ import {
 } from "@ant-design/icons";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useState, useEffect, useCallback } from "react";
-import { message } from "antd";
 import { getCachedCustomerCategories } from "../../utils/categoriesCache";
 import { getCartTotalQuantity } from "../../utils/cartUtils";
 import { getCustomerUser, clearCustomerAuth, isCustomerAuthenticated } from "../../utils/auth";
@@ -144,7 +143,11 @@ export function Header() {
 
   const handleCustomerLogout = useCallback(() => {
     clearCustomerAuth();
-    message.success("Đã đăng xuất tài khoản thành công!");
+    import("antd")
+      .then(({ message }) => {
+        message.success("Đã đăng xuất tài khoản thành công!");
+      })
+      .catch(() => {});
     navigate("/");
   }, [navigate]);
 

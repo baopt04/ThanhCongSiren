@@ -49,6 +49,16 @@ export default defineConfig({
           ) {
             return "react-vendor";
           }
+          if (
+            id.includes("@ant-design/icons") ||
+            id.includes("@ant-design/colors") ||
+            id.includes("@rc-component/util")
+          ) {
+            return "icons-vendor";
+          }
+          if (id.includes("/node_modules/antd/") && !id.endsWith(".css")) {
+            return "antd-vendor";
+          }
           if (id.includes("@tanstack")) {
             return "query-vendor";
           }

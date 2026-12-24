@@ -16,19 +16,19 @@ import logoTamDaoGolf from "../../../../assets/images/logo_partner/logo_tamdaogo
 import logoThanhLanhGolf from "../../../../assets/images/logo_partner/logo_thanhlanhgolf.png";
 
 const PARTNER_LOGOS = [
-  { name: "Quân đội Nhân dân Việt Nam", src: logoQdndvn, ratio: "square" },
-  { name: "Thủy điện Hòa Bình (EVN)", src: logoEvnHoaBinh, ratio: "medium" },
-  { name: "Thủy điện Tuyên Quang (EVN)", src: logoEvnTuyenQuang, ratio: "wide" },
-  { name: "Tổng công ty Sông Đà", src: logoSongDa, ratio: "square" },
-  { name: "Công ty Cổ phần Sông Đà 5", src: logoSongDa5, ratio: "square" },
-  { name: "Tập đoàn Xuân Thiện", src: logoXuanThien, ratio: "medium" },
-  { name: "Tập đoàn SCI", src: logoSci, ratio: "square" },
-  { name: "Thăng Long Group", src: logoThangLong, ratio: "medium" },
-  { name: "Công ty Cổ phần Tân Nam", src: logoTanNam, ratio: "wide" },
-  { name: "Tân Việt Mỹ", src: logoTanVietMy, ratio: "wide" },
-  { name: "Công ty Cổ phần Sông Đà Cao Cường (CPSC)", src: logoCpsc, ratio: "square" },
-  { name: "Sân Golf Tam Đảo", src: logoTamDaoGolf, ratio: "medium" },
-  { name: "Sân Golf Thanh Lanh", src: logoThanhLanhGolf, ratio: "square" },
+  { name: "Quân đội Nhân dân Việt Nam", src: logoQdndvn, ratio: "square", width: 280, height: 280 },
+  { name: "Thủy điện Hòa Bình (EVN)", src: logoEvnHoaBinh, ratio: "medium", width: 416, height: 279 },
+  { name: "Thủy điện Tuyên Quang (EVN)", src: logoEvnTuyenQuang, ratio: "wide", width: 350, height: 89 },
+  { name: "Tổng công ty Sông Đà", src: logoSongDa, ratio: "square", width: 250, height: 230 },
+  { name: "Công ty Cổ phần Sông Đà 5", src: logoSongDa5, ratio: "square", width: 276, height: 286 },
+  { name: "Tập đoàn Xuân Thiện", src: logoXuanThien, ratio: "medium", width: 280, height: 200 },
+  { name: "Tập đoàn SCI", src: logoSci, ratio: "square", width: 320, height: 320 },
+  { name: "Thăng Long Group", src: logoThangLong, ratio: "medium", width: 280, height: 198 },
+  { name: "Công ty Cổ phần Tân Nam", src: logoTanNam, ratio: "wide", width: 280, height: 88 },
+  { name: "Tân Việt Mỹ", src: logoTanVietMy, ratio: "wide", width: 240, height: 116 },
+  { name: "Công ty Cổ phần Sông Đà Cao Cường (CPSC)", src: logoCpsc, ratio: "square", width: 280, height: 280 },
+  { name: "Sân Golf Tam Đảo", src: logoTamDaoGolf, ratio: "medium", width: 280, height: 186 },
+  { name: "Sân Golf Thanh Lanh", src: logoThanhLanhGolf, ratio: "square", width: 264, height: 280 },
 ];
 
 function PartnerLogoGroup({ hidden = false }) {
@@ -46,6 +46,8 @@ function PartnerLogoGroup({ hidden = false }) {
             className={`tc-partner-logo-img is-${partner.ratio}`}
             loading="lazy"
             decoding="async"
+            width={partner.width}
+            height={partner.height}
           />
         </div>
       ))}

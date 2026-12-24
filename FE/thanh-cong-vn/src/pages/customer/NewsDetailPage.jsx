@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, memo } from "react";
+import { useState, useMemo, memo } from "react";
 import { useParams, Link, useLocation, useNavigate } from "react-router-dom";
 import {
   LoadingOutlined,
@@ -58,10 +58,10 @@ function mapPost(found) {
  * Memoized article body — tránh parse DOMParser mỗi lần parent re-render.
  * Chỉ re-compute khi html content thay đổi.
  */
-const ArticleContent = memo(function ArticleContent({ html }) {
+const ArticleContent = memo(function ArticleContent({ html, fallbackAlt = "" }) {
   const processedHtml = useMemo(
-    () => optimizeCloudinaryInHtml(embedYoutubeInHtml(html), 960),
-    [html]
+    () => optimizeCloudinaryInHtml(embedYoutubeInHtml(html), 960, fallbackAlt),
+    [html, fallbackAlt]
   );
   return (
     <div
@@ -77,12 +77,6 @@ export function NewsDetailPage() {
   const navigate = useNavigate();
 
   const [copied, setCopied] = useState(false);
-  const [article, setArticle] = useState(null);
-  const [prevPost, setPrevPost] = useState(null);
-  const [nextPost, setNextPost] = useState(null);
-  const [related, setRelated] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
 
   // Xác định URL danh sách tin tức trước đó để quay lại đúng trang & bộ lọc
   const savedPage =
@@ -118,13 +112,17 @@ export function NewsDetailPage() {
 
   const { data: postsList = [], isLoading: postsLoading } = useCustomerPostsQuery();
 
-  useEffect(() => {
+  const { article, prevPost, nextPost, related, loading, notFound } = useMemo(() => {
     if (postsLoading) {
-      setLoading(true);
-      return;
+      return {
+        article: null,
+        prevPost: null,
+        nextPost: null,
+        related: [],
+        loading: true,
+        notFound: false,
+      };
     }
-    setLoading(false);
-    setNotFound(false);
 
     const list = Array.isArray(postsList) ? postsList : [];
     const foundIndex = list.findIndex(
@@ -133,55 +131,52 @@ export function NewsDetailPage() {
 
     if (foundIndex !== -1) {
       const found = list[foundIndex];
-      setArticle(mapPost(found));
-
-      // Bài trước và bài tiếp theo
-      setPrevPost(
-        foundIndex > 0
-          ? {
-            slug: list[foundIndex - 1].slug || list[foundIndex - 1].id,
-            title: list[foundIndex - 1].title,
-          }
-          : null
-      );
-      setNextPost(
-        foundIndex < list.length - 1
-          ? {
-            slug: list[foundIndex + 1].slug || list[foundIndex + 1].id,
-            title: list[foundIndex + 1].title,
-          }
-          : null
-      );
-
-      // Các bài viết khác cho Sidebar & Related
       const otherPosts = list.filter(
         (item) => item.slug !== found.slug && item.id !== found.id
       );
 
-      setRelated(
-        otherPosts.map((item) => ({
+      return {
+        article: mapPost(found),
+        prevPost:
+          foundIndex > 0
+            ? {
+                slug: list[foundIndex - 1].slug || list[foundIndex - 1].id,
+                title: list[foundIndex - 1].title,
+              }
+            : null,
+        nextPost:
+          foundIndex < list.length - 1
+            ? {
+                slug: list[foundIndex + 1].slug || list[foundIndex + 1].id,
+                title: list[foundIndex + 1].title,
+              }
+            : null,
+        related: otherPosts.map((item) => ({
           slug: item.slug || item.id,
           title: item.title,
           date: formatPubDate(item.publishedAt),
           image: item.thumbnailUrl || "",
           category: item.categoryNews?.[0]?.name || "Tin tức PCCC",
-        }))
-      );
-    } else if (list.length > 0) {
-      setArticle(null);
-      setNotFound(true);
-      setPrevPost(null);
-      setNextPost(null);
-      setRelated(
-        list.slice(0, 6).map((item) => ({
-          slug: item.slug || item.id,
-          title: item.title,
-          date: formatPubDate(item.publishedAt),
-          image: item.thumbnailUrl || "",
-          category: item.categoryNews?.[0]?.name || "Tin tức PCCC",
-        }))
-      );
+        })),
+        loading: false,
+        notFound: false,
+      };
     }
+
+    return {
+      article: null,
+      prevPost: null,
+      nextPost: null,
+      related: list.slice(0, 6).map((item) => ({
+        slug: item.slug || item.id,
+        title: item.title,
+        date: formatPubDate(item.publishedAt),
+        image: item.thumbnailUrl || "",
+        category: item.categoryNews?.[0]?.name || "Tin tức PCCC",
+      })),
+      loading: false,
+      notFound: true,
+    };
   }, [slug, postsList, postsLoading]);
 
   const handleCopyLink = () => {
@@ -220,7 +215,23 @@ export function NewsDetailPage() {
   };
 
   if (loading) {
-    return null;
+    return (
+      <div className="news-detail-page" aria-busy="true">
+        <div className="news-detail-container" style={{ padding: "32px 16px" }}>
+          <div className="news-detail-layout">
+            <div className="news-article-main" style={{ padding: 24 }}>
+              <div className="tc-skeleton-shimmer" style={{ width: 120, height: 22, marginBottom: 14, borderRadius: 6 }} />
+              <div className="tc-skeleton-shimmer" style={{ width: "85%", height: 32, marginBottom: 14, borderRadius: 6 }} />
+              <div className="tc-skeleton-shimmer" style={{ width: "45%", height: 16, marginBottom: 24, borderRadius: 6 }} />
+              <div className="tc-skeleton-shimmer" style={{ width: "100%", height: 300, marginBottom: 18, borderRadius: 10 }} />
+              <div className="tc-skeleton-shimmer" style={{ width: "100%", height: 16, marginBottom: 10, borderRadius: 4 }} />
+              <div className="tc-skeleton-shimmer" style={{ width: "92%", height: 16, marginBottom: 10, borderRadius: 4 }} />
+              <div className="tc-skeleton-shimmer" style={{ width: "78%", height: 16, borderRadius: 4 }} />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   if (notFound || !article) {
@@ -397,7 +408,7 @@ export function NewsDetailPage() {
             )}
 
             {/* Nội dung bài viết từ backend HTML */}
-            <ArticleContent html={article.contentHtml} />
+            <ArticleContent html={article.contentHtml} fallbackAlt={article.title} />
 
             {/* Tags / Chủ đề liên quan */}
             {article.tags?.length > 0 && (
@@ -577,6 +588,8 @@ export function NewsDetailPage() {
                             alt={item.title}
                             loading="lazy"
                             decoding="async"
+                            width={100}
+                            height={72}
                           />
                         </div>
                       )}
@@ -631,6 +644,8 @@ export function NewsDetailPage() {
                         alt={item.title}
                         loading="lazy"
                         decoding="async"
+                        width={360}
+                        height={225}
                       />
                     </div>
                   )}

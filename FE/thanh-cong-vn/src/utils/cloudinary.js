@@ -87,16 +87,18 @@ export const cloudinarySrcSet = (url, widths = [200, 320, 480]) => {
  * @param {number} [maxWidth=960] - Chiều rộng tối đa (px)
  * @returns {string} Chuỗi HTML đã tối ưu ảnh
  */
-export const optimizeCloudinaryInHtml = (html, maxWidth = 960) => {
+export const optimizeCloudinaryInHtml = (html, maxWidth = 960, fallbackAlt = "") => {
   if (!html || typeof html !== "string") return html;
-  if (!html.includes(CLOUDINARY_HOST)) return html;
+  const hasCloudinary = html.includes(CLOUDINARY_HOST);
+  const hasImg = /<img\b/i.test(html);
+  if (!hasCloudinary && !hasImg) return html;
 
   if (typeof window !== "undefined" && typeof DOMParser !== "undefined") {
     try {
       const parser = new DOMParser();
       const doc = parser.parseFromString(html, "text/html");
       const imgs = doc.querySelectorAll("img");
-      imgs.forEach((img) => {
+      imgs.forEach((img, index) => {
         const src = img.getAttribute("src");
         if (src && src.includes(CLOUDINARY_HOST)) {
           img.setAttribute("src", optimizeCloudinary(src, maxWidth));
@@ -105,6 +107,13 @@ export const optimizeCloudinaryInHtml = (html, maxWidth = 960) => {
             img.setAttribute("srcset", srcSet);
             img.setAttribute("sizes", `(max-width: 768px) 100vw, ${maxWidth}px`);
           }
+        }
+        const currentAlt = (img.getAttribute("alt") || "").trim();
+        if (!currentAlt && fallbackAlt) {
+          img.setAttribute(
+            "alt",
+            imgs.length > 1 ? `${fallbackAlt} - Hình ${index + 1}` : fallbackAlt
+          );
         }
         if (!img.getAttribute("loading")) {
           img.setAttribute("loading", "lazy");

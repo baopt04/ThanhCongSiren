@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import "./News.css";
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -59,30 +59,28 @@ const DEFAULT_THUMBNAIL = defaultNewsThumbnail;
 export default function News() {
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // Đọc trạng thái từ URL Search Params hoặc SessionStorage để nhớ trang khi quay lại
-  const [currentPage, setCurrentPage] = useState(() => {
+  // Đọc trạng thái trực tiếp từ URL Search Params (tránh cascading setState trong useEffect)
+  const currentPage = useMemo(() => {
     const pUrl = parseInt(searchParams.get("page"), 10);
     if (!isNaN(pUrl) && pUrl > 0) return pUrl;
     const pStorage = parseInt(sessionStorage.getItem("tc_news_page"), 10);
-    if (!isNaN(pStorage) && pStorage > 0) return pStorage;
-    return 1;
-  });
+    return !isNaN(pStorage) && pStorage > 0 ? pStorage : 1;
+  }, [searchParams]);
 
-  const [selectedCategory, setSelectedCategory] = useState(() => {
-    return (
+  const selectedCategory = useMemo(
+    () =>
       searchParams.get("category") ||
       sessionStorage.getItem("tc_news_category") ||
-      "all"
-    );
-  });
+      "all",
+    [searchParams]
+  );
 
-  const [searchKeyword, setSearchKeyword] = useState(() => {
-    return (
+  const [searchKeyword, setSearchKeyword] = useState(
+    () =>
       searchParams.get("search") ||
       sessionStorage.getItem("tc_news_search") ||
       ""
-    );
-  });
+  );
 
   const { data: rawArticles = [], isLoading: loading } = useCustomerPostsQuery();
   const pageSize = 6;
@@ -99,19 +97,6 @@ export default function News() {
     );
     return publishedList.length > 0 ? publishedList : rawArticles;
   }, [rawArticles]);
-
-  // Đồng bộ URL params khi user bấm Back / Forward
-  useEffect(() => {
-    const pUrl = parseInt(searchParams.get("page"), 10);
-    const targetPage = !isNaN(pUrl) && pUrl > 0 ? pUrl : 1;
-    setCurrentPage(targetPage);
-
-    const catUrl = searchParams.get("category") || "all";
-    setSelectedCategory(catUrl);
-
-    const searchUrl = searchParams.get("search") || "";
-    setSearchKeyword(searchUrl);
-  }, [searchParams]);
 
   // Khôi phục vị trí cuộn khi dữ liệu bài viết đã sẵn sàng
   useScrollRestoration(!loading);
@@ -147,7 +132,6 @@ export default function News() {
   // Xử lý chuyển trang & lưu vào URL + SessionStorage
   const handlePageChange = (page) => {
     startFaviconSpinner();
-    setCurrentPage(page);
     sessionStorage.setItem("tc_news_page", String(page));
     setSearchParams(
       (prev) => {
@@ -167,8 +151,6 @@ export default function News() {
   // Xử lý đổi chuyên mục
   const handleCategoryChange = (catName) => {
     startFaviconSpinner();
-    setSelectedCategory(catName);
-    setCurrentPage(1);
     sessionStorage.setItem("tc_news_category", catName);
     sessionStorage.setItem("tc_news_page", "1");
     setSearchParams(
@@ -189,7 +171,6 @@ export default function News() {
   // Xử lý tìm kiếm
   const handleSearchChange = (kw) => {
     setSearchKeyword(kw);
-    setCurrentPage(1);
     sessionStorage.setItem("tc_news_search", kw);
     sessionStorage.setItem("tc_news_page", "1");
     setSearchParams(
@@ -287,7 +268,7 @@ export default function News() {
             ═══════════════════════════════════════════ */}
         <div className="tc-news-main-grid">
           {/* CỘT TRÁI: DANH SÁCH BÀI VIẾT DẠNG THẺ NGANG */}
-          <main className="tc-news-feed-col">
+          <div className="tc-news-feed-col">
             {paginatedArticles.length > 0 ? (
               <div className="tc-news-feed-list">
                 {paginatedArticles.map((article, idx) => {
@@ -308,7 +289,9 @@ export default function News() {
                       onMouseEnter={() => {
                         try {
                           preloadRouteChunks.newsDetail?.();
-                        } catch { }
+                        } catch {
+                          // ignore preload error
+                        }
                       }}
                     >
                       {/* Ảnh bài viết bên trái */}
@@ -330,6 +313,8 @@ export default function News() {
                             className="tc-news-card-thumb"
                             loading="lazy"
                             decoding="async"
+                            width={320}
+                            height={210}
                             onError={(e) => {
                               e.target.src = DEFAULT_THUMBNAIL;
                             }}
@@ -344,14 +329,15 @@ export default function News() {
                       <div className="tc-news-card-body">
                         {/* Hàng Meta: Badge danh mục + Ngày đăng + Thời gian đọc */}
                         <div className="tc-news-card-meta-row">
-                          <span
+                          <button
+                            type="button"
                             className="tc-news-pill-badge"
                             onClick={() => handleCategoryChange(categoryName)}
                             title={`Lọc chuyên mục ${categoryName}`}
                           >
                             <FolderOpenOutlined className="tc-pill-icon" />
                             {categoryName}
-                          </span>
+                          </button>
 
                           {displayDate && (
                             <span className="tc-news-meta-item">
@@ -440,7 +426,7 @@ export default function News() {
                 />
               </div>
             )}
-          </main>
+          </div>
 
           {/* CỘT PHẢI: WIDGETS TƯ VẤN, DANH MỤC & SẢN PHẨM TIÊU BIỂU */}
           <aside className="tc-news-sidebar-col">

@@ -1,14 +1,19 @@
-import { useState, Suspense } from "react";
+import { useState, Suspense, lazy } from "react";
 import { Header } from "../../components/layout/Header";
 import { Footer } from "../../components/layout/Footer";
 import { Outlet } from "react-router-dom";
 import { RouteSkeleton } from "../../components/common/RouteSkeleton";
 import { CloseOutlined } from "@ant-design/icons";
-import { AiChatbot } from "../../components/common/customer/AiChatbot/AiChatbot";
 import zaloLogo from "../../assets/images/Logo_Zalo.png";
 import phoneLogo from "../../assets/images/telephoner.png";
 import messengerLogo from "../../assets/messenger-logo-icon-png_31773.png";
 import "./MainLayout.css";
+
+const loadAiChatbotChunk = () =>
+  import("../../components/common/customer/AiChatbot/AiChatbot");
+const AiChatbot = lazy(() =>
+  loadAiChatbotChunk().then((m) => ({ default: m.AiChatbot }))
+);
 
 const ZALO_URL = "https://zalo.me/0865130088";
 const MESSENGER_URL = "https://www.facebook.com/pcccchchthanhcong";
@@ -17,6 +22,7 @@ const HOTLINE_TEL = "0865130088";
 
 export function MainLayout() {
   const [chatOpen, setChatOpen] = useState(false);
+  const [aiMounted, setAiMounted] = useState(false);
   const [showFloatWidgets] = useState(true);
 
   return (
@@ -130,8 +136,36 @@ export function MainLayout() {
             </a>
           </div>
 
-          {/* Trợ lý AI khai thác dữ liệu sản phẩm trực tiếp trên web */}
-          <AiChatbot />
+          {/* Trợ lý AI khai thác dữ liệu sản phẩm trực tiếp trên web (tải lười khi tương tác) */}
+          {aiMounted ? (
+            <Suspense fallback={null}>
+              <AiChatbot defaultOpen />
+            </Suspense>
+          ) : (
+            <div className="tc-ai-chat-widget tc-ai-placeholder-widget">
+              <button
+                type="button"
+                className="tc-ai-launcher"
+                onMouseEnter={() => {
+                  loadAiChatbotChunk().catch(() => {});
+                }}
+                onTouchStart={() => {
+                  loadAiChatbotChunk().catch(() => {});
+                }}
+                onClick={() => setAiMounted(true)}
+                aria-label="Mở Trợ lý AI tư vấn sản phẩm"
+                title="Trợ lý AI tư vấn sản phẩm 24/7"
+              >
+                <span className="tc-ai-launcher-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor">
+                    <path d="M12 2a1 1 0 0 1 1 1v1h3a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h3V3a1 1 0 0 1 1-1zm-4 6v7h8V8H8zm2 2a1.25 1.25 0 1 1 0 2.5A1.25 1.25 0 0 1 10 10zm4 0a1.25 1.25 0 1 1 0 2.5A1.25 1.25 0 0 1 14 10zm-4 4h4v1h-4v-1z" />
+                  </svg>
+                </span>
+                <span className="tc-ai-launcher-label">Trợ lý AI</span>
+                <span className="tc-ai-launcher-badge" aria-hidden="true">AI</span>
+              </button>
+            </div>
+          )}
         </>
       )}
 

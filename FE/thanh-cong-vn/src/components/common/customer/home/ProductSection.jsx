@@ -82,7 +82,11 @@ export const ProductSection = memo(function ProductSection({
             <span className="tc-title-indicator" />
             <h2 className="tc-section-title-text">{title || "Sản phẩm"}</h2>
           </div>
-          <Link to={viewAllPath} className="tc-section-more-link">
+          <Link
+            to={viewAllPath}
+            className="tc-section-more-link"
+            aria-label={`Xem tất cả ${title || "sản phẩm"}`}
+          >
             Xem tất cả →
           </Link>
         </div>
@@ -164,6 +168,7 @@ export const ProductSection = memo(function ProductSection({
                       to={productLink}
                       state={linkState}
                       className="tc-mock-card-btn"
+                      aria-label={`Xem chi tiết ${item.name || "sản phẩm"}`}
                       onClick={() => startFaviconSpinner()}
                     >
                       Xem chi tiết

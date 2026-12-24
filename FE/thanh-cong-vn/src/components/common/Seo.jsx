@@ -20,6 +20,25 @@ function removeMeta(attr, key) {
   if (el) el.remove();
 }
 
+function removeLinkRel(rel) {
+  const el = document.head.querySelector(`link[rel="${rel}"]`);
+  if (el) el.remove();
+}
+
+function upsertLinkRel(rel, href) {
+  if (!href) {
+    removeLinkRel(rel);
+    return;
+  }
+  let el = document.head.querySelector(`link[rel="${rel}"]`);
+  if (!el) {
+    el = document.createElement("link");
+    el.setAttribute("rel", rel);
+    document.head.appendChild(el);
+  }
+  el.setAttribute("href", href);
+}
+
 function buildCanonicalHref(origin, path) {
   const rawPath = path || (window.location.pathname + window.location.search);
   const [pathnamePart, searchPart = ""] = rawPath.split("?");
@@ -51,6 +70,8 @@ export function Seo({
   noindex = false,
   publishedTime = "",
   modifiedTime = "",
+  prevPath = "",
+  nextPath = "",
   jsonLd = null,
 }) {
   const jsonLdString = jsonLd ? JSON.stringify(jsonLd) : "";
@@ -122,6 +143,9 @@ export function Seo({
     }
     link.setAttribute("href", canonicalHref);
 
+    upsertLinkRel("prev", prevPath ? buildCanonicalHref(origin, prevPath) : "");
+    upsertLinkRel("next", nextPath ? buildCanonicalHref(origin, nextPath) : "");
+
     let ldScript = document.head.querySelector('script[data-seo-jsonld="true"]');
     if (jsonLdString) {
       if (!ldScript) {
@@ -140,8 +164,10 @@ export function Seo({
       if (activeLd && jsonLdString) {
         activeLd.remove();
       }
+      removeLinkRel("prev");
+      removeLinkRel("next");
     };
-  }, [title, description, path, image, type, keywords, noindex, publishedTime, modifiedTime, jsonLdString]);
+  }, [title, description, path, image, type, keywords, noindex, publishedTime, modifiedTime, prevPath, nextPath, jsonLdString]);
 
   return null;
 }
