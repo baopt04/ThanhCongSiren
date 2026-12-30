@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { Outlet, NavLink, useNavigate, useLocation } from "react-router-dom";
-import { Layout, Menu, ConfigProvider, Breadcrumb, Dropdown } from "antd";
+import { Layout, Menu, ConfigProvider, Breadcrumb, Dropdown, Button, message } from "antd";
 import {
   AppstoreOutlined,
   TagsOutlined,
@@ -17,12 +17,18 @@ import {
   FileDoneOutlined,
   CloseOutlined,
   ApartmentOutlined,
+  ToolOutlined,
 } from "@ant-design/icons";
 import { clearAuth, getAdminUser } from "../../utils/auth";
 import { RouteSkeleton } from "../../components/common/RouteSkeleton";
 import { clearAdminQueryCache, prefetchAdminCoreData } from "../../hooks/queries/adminQueries";
 import { preloadAdminChunk, preloadAdminRoute } from "../../utils/preloadAdminChunks";
 import { Seo } from "../../components/common/Seo";
+import {
+  getServiceHealthSnapshot,
+  subscribeServiceHealth,
+  setAdminMaintenanceMode,
+} from "../../utils/serviceHealth";
 import adminLogo from "../../assets/logo.webp";
 import "./AdminLayout.css";
 
@@ -105,6 +111,9 @@ const menuItems = [
 export function AdminLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileMenuState, setMobileMenuState] = useState({ open: false, path: "" });
+  const [maintenanceOn, setMaintenanceOn] = useState(
+    () => getServiceHealthSnapshot().adminMaintenance
+  );
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== "undefined" ? window.matchMedia(MOBILE_MQ).matches : false
   );
@@ -157,6 +166,22 @@ export function AdminLayout() {
     document.body.classList.toggle("admin-scroll-lock", mobileOpen);
     return () => document.body.classList.remove("admin-scroll-lock");
   }, [isMobile, mobileOpen]);
+
+  useEffect(() => {
+    return subscribeServiceHealth((next) => {
+      setMaintenanceOn(Boolean(next.adminMaintenance));
+    });
+  }, []);
+
+  const handleToggleMaintenance = useCallback(() => {
+    const nextEnabled = !maintenanceOn;
+    setAdminMaintenanceMode(nextEnabled);
+    if (nextEnabled) {
+      message.warning("Đã BẬT chế độ bảo trì — Trang khách hàng đang hiển thị thông báo bảo trì.");
+    } else {
+      message.success("Đã TẮT chế độ bảo trì — Website đã hoạt động bình thường trở lại!");
+    }
+  }, [maintenanceOn]);
 
   const handleLogout = () => {
     clearAuth();
@@ -314,6 +339,29 @@ export function AdminLayout() {
             </div>
 
             <div className="admin-header-right">
+              <Button
+                type={maintenanceOn ? "primary" : "default"}
+                danger={maintenanceOn}
+                icon={<ToolOutlined />}
+                onClick={handleToggleMaintenance}
+                className={`admin-maintenance-toggle-btn ${maintenanceOn ? "is-active" : ""}`}
+                title={
+                  maintenanceOn
+                    ? "Nhấn để tắt chế độ bảo trì Website"
+                    : "Nhấn để bật chế độ bảo trì Website"
+                }
+              >
+                <span className="admin-maintenance-toggle-label">
+                  {maintenanceOn
+                    ? isMobile
+                      ? "Tắt bảo trì"
+                      : "Đang bảo trì · Tắt ngay"
+                    : isMobile
+                      ? "Bảo trì"
+                      : "Bảo trì Web"}
+                </span>
+              </Button>
+
               {!isMobile && (
                 <NavLink to="/" target="_blank" className="admin-view-site-btn" title="Xem Website">
                   <span className="admin-view-site-label">Xem Website</span>
@@ -350,6 +398,17 @@ export function AdminLayout() {
               </Dropdown>
             </div>
           </Header>
+
+          {maintenanceOn && (
+            <div className="admin-maintenance-status-bar" role="status">
+              <span>
+                ⚠️ <strong>Chế độ bảo trì Website ĐANG BẬT:</strong> Khách hàng truy cập ngoài trang chủ đang nhìn thấy màn hình bảo trì.
+              </span>
+              <Button size="small" type="primary" danger onClick={handleToggleMaintenance}>
+                Tắt bảo trì &amp; Mở lại Web
+              </Button>
+            </div>
+          )}
 
           <Content className="admin-content">
             <RouteSkeleton layout="admin" duration={0}>

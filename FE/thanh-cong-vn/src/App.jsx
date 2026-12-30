@@ -1,12 +1,15 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "./config/queryClient";
 import { AppRouter } from "./routes/AppRouter";
+import { AppErrorBoundary } from "./components/common/MaintenanceNotice/AppErrorBoundary";
 
 function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <AppRouter />
-    </QueryClientProvider>
+    <AppErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <AppRouter />
+      </QueryClientProvider>
+    </AppErrorBoundary>
   );
 }
 

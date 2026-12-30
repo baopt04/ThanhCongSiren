@@ -6,6 +6,7 @@ import { MainLayout } from "../layouts/customer/MainLayout";
 import { RouteSkeleton, CustomerDetailSkeleton } from "../components/common/RouteSkeleton";
 import { PrivateRoute } from "../components/common/PrivateRoute";
 import { Seo } from "../components/common/Seo";
+import { ServiceOutageGuard } from "../components/common/MaintenanceNotice/MaintenanceNotice";
 import { HomePage } from "../pages/customer/HomePage";
 const SirenPage = lazy(() =>
   import("../pages/customer/SirenPage").then((m) => ({ default: m.SirenPage || m.default }))
@@ -248,6 +249,7 @@ function NotFoundPage() {
 export function AppRouter() {
   return (
     <BrowserRouter>
+      <ServiceOutageGuard />
       <ScrollToTop />
       <Routes>
         <Route element={<MainLayout />}>

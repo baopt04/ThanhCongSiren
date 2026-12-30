@@ -121,7 +121,7 @@ export function HomePage() {
       {
         "@context": "https://schema.org",
         "@type": "WebPage",
-        name: "Còi hú báo động công suất lớn & Thiết bị PCCC Lion King | Thành Công Việt Nam",
+        name: "Còi hú báo động công suất lớn Lion King| Thành Công",
         url: `${origin}/`,
         description:
           "Công ty TNHH Thành Công Việt Nam — đại lý ủy quyền Lion King. Chuyên còi hú báo động công suất lớn, còi báo xả lũ thủy điện, thiết bị PCCC, máy thổi khí và đệm hơi cứu hộ.",

@@ -7,9 +7,11 @@ import {
   clearAuth,
   isTokenExpired,
 } from "../utils/auth";
+import { reportApiSuccess, reportApiFailure } from "../utils/serviceHealth";
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
+  timeout: 20000,
   headers: { "Content-Type": "application/json" },
 });
 
@@ -89,6 +91,13 @@ export async function callRefreshTokenApi() {
 // ─── Request interceptor: attach Bearer token & proactive refresh ──
 apiClient.interceptors.request.use(
   async (config) => {
+    if (
+      (config.data instanceof FormData || config.url?.includes("upload")) &&
+      (!config.timeout || config.timeout <= 20000)
+    ) {
+      config.timeout = 60000;
+    }
+
     // Skip auth header for public/auth endpoints (e.g. login, refresh, public quote)
     const isAuthOrPublicSkip =
       config.skipAuth === true ||
@@ -137,9 +146,31 @@ apiClient.interceptors.request.use(
 
 // ─── Response interceptor: handle 401 and refresh token ──────
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const raw = response.data;
+    const isHtmlFallback = typeof raw === "string" && /^\s*</i.test(raw);
+    const isJsonServerFailure =
+      raw && typeof raw === "object" && raw.success === false && Number(raw.status) >= 500;
+
+    if (isHtmlFallback || isJsonServerFailure) {
+      const syntheticErr = new Error(
+        raw?.message || "Máy chủ tạm thời phản hồi không hợp lệ."
+      );
+      syntheticErr.config = response.config;
+      syntheticErr.response = { status: isJsonServerFailure ? Number(raw.status) : 502, data: raw };
+      reportApiFailure(syntheticErr);
+      return Promise.reject(syntheticErr);
+    }
+
+    if (!response.config?.skipHealthMonitor) {
+      reportApiSuccess(response);
+    }
+    return response;
+  },
   async (error) => {
     const originalRequest = error.config;
+
+    reportApiFailure(error);
 
     if (!originalRequest) {
       return Promise.reject(error);

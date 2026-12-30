@@ -1,5 +1,5 @@
-import { useMemo } from "react";
-import { Card, Row, Col, Button, Tag, Table, Spin, Space } from "antd";
+import { useMemo, useState, useEffect } from "react";
+import { Card, Row, Col, Button, Tag, Table, Spin, Space, message } from "antd";
 import {
   ShoppingOutlined,
   TagsOutlined,
@@ -11,8 +11,14 @@ import {
   CheckCircleOutlined,
   ArrowRightOutlined,
   AppstoreOutlined,
+  ToolOutlined,
 } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
+import {
+  getServiceHealthSnapshot,
+  subscribeServiceHealth,
+  setAdminMaintenanceMode,
+} from "../../utils/serviceHealth";
 import {
   useAdminProductsAllQuery,
   useAdminBrandsQuery,
@@ -24,11 +30,30 @@ import adminLogo from "../../assets/logo.webp";
 
 export function DashboardPage() {
   const navigate = useNavigate();
+  const [maintenanceOn, setMaintenanceOn] = useState(
+    () => getServiceHealthSnapshot().adminMaintenance
+  );
   const prodQ = useAdminProductsAllQuery();
   const brandQ = useAdminBrandsQuery();
   const catQ = useAdminCategoriesQuery();
   const postQ = useAdminPostsQuery();
   const userQ = useAdminUsersQuery();
+
+  useEffect(() => {
+    return subscribeServiceHealth((next) => {
+      setMaintenanceOn(Boolean(next.adminMaintenance));
+    });
+  }, []);
+
+  const handleToggleMaintenance = () => {
+    const nextEnabled = !maintenanceOn;
+    setAdminMaintenanceMode(nextEnabled);
+    if (nextEnabled) {
+      message.warning("Đã BẬT chế độ bảo trì Website!");
+    } else {
+      message.success("Đã TẮT chế độ bảo trì — Website hoạt động bình thường!");
+    }
+  };
 
   const loading =
     prodQ.isFetching ||
@@ -164,7 +189,22 @@ export function DashboardPage() {
           </div>
         </div>
 
-        <Space>
+        <Space wrap>
+          <Button
+            icon={<ToolOutlined />}
+            danger={maintenanceOn}
+            type={maintenanceOn ? "primary" : "default"}
+            onClick={handleToggleMaintenance}
+            style={{
+              background: maintenanceOn ? "#dc2626" : "rgba(255, 255, 255, 0.15)",
+              color: "#ffffff",
+              border: maintenanceOn ? "1px solid #fecaca" : "1px solid rgba(255, 255, 255, 0.3)",
+              fontWeight: 600,
+              borderRadius: 8,
+            }}
+          >
+            {maintenanceOn ? "Tắt bảo trì Web" : "Bật bảo trì Web"}
+          </Button>
           <Button
             icon={<ReloadOutlined />}
             loading={loading}
